@@ -1,0 +1,57 @@
+/*
+ * Basile Obsidian — design tokens.
+ * The only place where raw colour values live. Components use the Tailwind
+ * utilities generated from these tokens (bg-surface, text-fg-muted, …).
+ */
+:root {
+  color-scheme: dark;
+
+  /* Palette */
+  --bn-bg: #111318;
+  --bn-surface: #191d24;
+  --bn-surface-raised: #202631;
+  --bn-surface-hover: #29313d;
+  --bn-border: #303744;
+  --bn-border-subtle: #252b36;
+
+  --bn-fg: #e9e6df;
+  --bn-fg-secondary: #a3aab5;
+  --bn-fg-muted: #747d8a;
+
+  --bn-accent: #b99a68;
+  --bn-accent-strong: #ceb183;
+  --bn-accent-soft: rgb(185 154 104 / 0.14);
+  --bn-on-accent: #16130d;
+
+  --bn-success: #4f9b79;
+  --bn-success-soft: rgb(79 155 121 / 0.14);
+  --bn-warning: #d3a45f;
+  --bn-warning-soft: rgb(211 164 95 / 0.14);
+  --bn-danger: #c56a6a;
+  --bn-danger-soft: rgb(197 106 106 / 0.14);
+
+  --bn-overlay: rgb(8 9 12 / 0.72);
+
+  /* Typography */
+  --bn-font-sans:
+    "Instrument Sans Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --bn-font-display: "Fraunces Variable", Georgia, serif;
+
+  /* Radii: small for controls, larger for panels — hierarchy, not uniformity. */
+  --bn-radius-control: 6px;
+  --bn-radius-panel: 10px;
+
+  /* Motion */
+  --bn-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --bn-duration: 140ms;
+
+  /* Layout */
+  --bn-sidebar-width: 248px;
+  --bn-content-max: 1180px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bn-duration: 0ms;
+  }
+}

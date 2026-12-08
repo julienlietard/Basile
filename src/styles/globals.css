@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans/wght.css";
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "./tokens.css";
+
+@theme inline {
+  --color-bg: var(--bn-bg);
+  --color-surface: var(--bn-surface);
+  --color-surface-raised: var(--bn-surface-raised);
+  --color-surface-hover: var(--bn-surface-hover);
+  --color-line: var(--bn-border);
+  --color-line-subtle: var(--bn-border-subtle);
+
+  --color-fg: var(--bn-fg);
+  --color-fg-secondary: var(--bn-fg-secondary);
+  --color-fg-muted: var(--bn-fg-muted);
+
+  --color-accent: var(--bn-accent);
+  --color-accent-strong: var(--bn-accent-strong);
+  --color-accent-soft: var(--bn-accent-soft);
+  --color-on-accent: var(--bn-on-accent);
+
+  --color-success: var(--bn-success);
+  --color-success-soft: var(--bn-success-soft);
+  --color-warning: var(--bn-warning);
+  --color-warning-soft: var(--bn-warning-soft);
+  --color-danger: var(--bn-danger);
+  --color-danger-soft: var(--bn-danger-soft);
+  --color-overlay: var(--bn-overlay);
+
+  --font-sans: var(--bn-font-sans);
+  --font-display: var(--bn-font-display);
+
+  --radius-control: var(--bn-radius-control);
+  --radius-panel: var(--bn-radius-panel);
+
+  --ease-bn: var(--bn-ease);
+  --animate-fade-in: bn-fade-in 160ms var(--bn-ease);
+  --animate-dialog-in: bn-dialog-in 180ms var(--bn-ease);
+}
+
+@keyframes bn-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bn-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 6px)) scale(0.985);
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bn-bg);
+    color: var(--bn-fg);
+    font-family: var(--bn-font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "cv11";
+    /* Desktop app: text selection only where it is useful (inputs, data). */
+    user-select: none;
+    overflow: hidden;
+  }
+
+  input,
+  textarea,
+  [data-selectable] {
+    user-select: text;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--bn-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--bn-accent-soft);
+  }
+
+  /* Discreet scrollbars, consistent with the dark surfaces. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bn-border) transparent;
+  }
+
+  /* The display face is reserved for page titles, the wordmark and the character name. */
+  .font-display {
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

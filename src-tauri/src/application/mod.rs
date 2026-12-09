@@ -1,16 +1,20 @@
 //! Use cases. Each service validates input, orchestrates repositories and owns
 //! transactions. Commands stay thin and only delegate here.
 
+pub mod auto_backup;
 pub mod backup_service;
 pub mod build_service;
 pub mod capture_tracker;
 pub mod catalog_service;
 pub mod character_service;
+pub mod crafting_service;
 pub mod dashboard_service;
 pub mod game_capture_service;
 pub mod goal_service;
 pub mod icon_service;
+pub mod island_service;
 pub mod market_service;
+pub mod meta_service;
 pub mod net_worth_service;
 pub mod ports;
 pub mod profile_service;

@@ -1,0 +1,27 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 7779,
+        "ns": 0,
+        "title": "Blight Staff Group PvE Healer Build",
+        "fullurl": "https://metabattle.com/albion/Blight_Staff_Group_PvE_Healer_Build",
+        "categories": [
+          { "ns": 14, "title": "Category:Group Dungeon builds" },
+          { "ns": 14, "title": "Category:Healer builds" }
+        ],
+        "revisions": [
+          {
+            "timestamp": "2025-08-02T08:00:00Z",
+            "slots": {
+              "main": {
+                "content": "{{Build equipment\n| main hand weapon = Elder's Blight Staff\n| head = Elder's Cleric Cowl\n}}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

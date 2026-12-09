@@ -7,10 +7,14 @@ pub mod dashboard_repo;
 pub mod data_source_repo;
 pub mod game_repo;
 pub mod goal_repo;
+pub mod island_repo;
 pub mod market_repo;
+pub mod meta_repo;
 pub mod net_worth_repo;
 pub mod profile_repo;
 pub mod progression_repo;
+pub mod recipe_repo;
+pub mod session_repo;
 pub mod settings_repo;
 
 use std::{path::Path, time::Duration};

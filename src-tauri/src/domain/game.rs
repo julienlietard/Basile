@@ -68,15 +68,43 @@ pub enum CaptureUpdate {
         fame: Option<i64>,
         vitals: Option<Vitals>,
     },
-    /// Equipped item numbers in the game's order (`GAME_EQUIPMENT_ORDER`), `None` = empty slot.
-    Equipment { character: String, items: Vec<Option<i64>> },
+    /// Equipped item numbers in the game's order (`GAME_EQUIPMENT_ORDER`), `None` = empty slot,
+    /// with what is known of each worn object (quality, the game's estimated value).
+    Equipment { character: String, items: Vec<Option<i64>>, detail: Vec<Option<BankItem>> },
     BankTab {
         character: String,
         zone_id: String,
         tab_index: u32,
         tab_name: Option<String>,
         items: Vec<BankItem>,
+        /// Guild bank: shown apart, never counted in the character's net worth.
+        guild: bool,
     },
+    /// Silver the character picked up (whole silver).
+    SilverLooted { character: String, amount: i64 },
+    /// An item the character picked up.
+    ItemLooted { character: String, item: BankItem },
+}
+
+/// A play session: from the first thing seen in game until 30 minutes without activity.
+pub const SESSION_IDLE_MINUTES: i64 = 30;
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameSession {
+    pub id: String,
+    pub started_at: String,
+    pub last_activity_at: String,
+    /// Whole fame gained (`None` while the game has not said the total twice).
+    pub fame_gained: Option<i64>,
+    /// Purse change over the session (whole silver; spending makes it lower).
+    pub silver_net: i64,
+    /// Silver picked up from bodies and chests.
+    pub silver_looted: i64,
+    /// Items picked up, most valuable first.
+    pub loot: Vec<BankItemView>,
+    pub loot_value: i64,
+    pub loot_unknown: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -96,6 +124,9 @@ pub struct EquippedItemView {
     pub game_index: i64,
     /// Catalogue entry, `None` when the catalogue does not know this number.
     pub item: Option<CatalogItem>,
+    pub quality: Option<u8>,
+    /// The game's estimated value of the worn item (whole silver), `None` when unknown.
+    pub value: Option<i64>,
 }
 
 /// What the character wore the last time the game said so (empty slots left out).
@@ -104,6 +135,8 @@ pub struct EquippedItemView {
 pub struct EquipmentView {
     pub observed_at: String,
     pub items: Vec<EquippedItemView>,
+    pub known_value: i64,
+    pub unknown_items: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -145,6 +178,8 @@ pub struct GameOverview {
     pub character: Option<CharacterGameState>,
     pub equipment: Option<EquipmentView>,
     pub banks: Vec<BankView>,
+    /// Guild banks seen by this character: informative, not part of its net worth.
+    pub guild_banks: Vec<BankView>,
     pub bank_value: i64,
     pub bank_unknown_items: usize,
 }

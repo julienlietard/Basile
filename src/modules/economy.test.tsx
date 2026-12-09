@@ -80,6 +80,46 @@ describe("market", () => {
     expect(await screen.findByText("T4_BAG")).toBeInTheDocument();
   });
 
+  it("shows every quality by default and keeps the calculator on one quality", async () => {
+    installFakeBackend({
+      catalog: sampleCatalog(),
+      catalogImportedAt: "2026-12-08T10:00:00.000Z",
+      remotePrices: [
+        makePrice({ location: "caerleon", quality: 1, sellPriceMin: 5200, sellPriceMinAt: recent }),
+        makePrice({ location: "caerleon", quality: 3, sellPriceMin: 4000, sellPriceMinAt: recent }),
+        makePrice({
+          location: "black_market",
+          quality: 1,
+          buyPriceMax: 6100,
+          buyPriceMaxAt: recent,
+        }),
+        makePrice({
+          location: "black_market",
+          quality: 3,
+          buyPriceMax: 3900,
+          buyPriceMaxAt: recent,
+        }),
+      ],
+    });
+    renderApp("/market/T4_BAG@1");
+
+    const quality = await screen.findByRole("combobox", { name: "Qualité" });
+    expect(quality).toHaveDisplayValue("Toutes qualités");
+    const table = await screen.findByRole("table", { name: "" });
+    const caerleon = await within(table).findByRole("row", { name: /Caerleon/ });
+    // The cheapest of all qualities, with the quality it belongs to.
+    expect(within(caerleon).getByText(/^4\s000$/u)).toBeInTheDocument();
+    expect(within(caerleon).getByText("Remarquable")).toBeInTheDocument();
+    expect(screen.getByText(/quelle que soit la qualité/)).toBeInTheDocument();
+
+    // Bought in outstanding quality (3): the sale price is that quality's, not the normal 6 100.
+    const href =
+      screen.getByRole("link", { name: "Calculer une marge" }).getAttribute("href") ?? "";
+    expect(href).toContain("quality=3");
+    expect(href).toContain("buy=4000");
+    expect(href).toContain("sell=3900");
+  });
+
   it("keeps cached prices and explains a rate limit", async () => {
     const cachedAt = new Date(Date.now() - 3_600_000).toISOString();
     installFakeBackend({

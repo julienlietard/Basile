@@ -65,6 +65,8 @@ Decisions that deviate from the initial brief or need explaining:
 
 - File: `%APPDATA%\app.basile.desktop\basile.db` (WAL, foreign keys ON, busy timeout 5 s).
 - Migrations: `src-tauri/migrations/NNNN_name.sql`, applied at startup, additive only.
+  0008 capture source status, 0009 sessions / guild banks / worn gear values, 0010 session
+  widget, 0011 recipes, 0012 islands, 0013 seen characters, 0014 meta builds.
 - Tables (v1): `player_profiles`, `user_settings` (key → JSON value), `goals`,
   `dashboard_widgets`, `data_sources`, `sync_runs`.
 - Tables (v2, `0002_economy`): `catalog_items`, `market_prices`, `market_history` (cache, price

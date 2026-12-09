@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
-import { AlertTriangle, ArrowLeft, Calculator, LineChart, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Calculator, Hammer, LineChart, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   QUALITIES,
@@ -30,7 +30,15 @@ import {
 import { useAutoRefresh } from "./useAutoRefresh";
 import { HistoryChart } from "./HistoryChart";
 import { ItemIcon } from "./ItemIcon";
-import { bestSell, cheapestBuy, itemName, lastRetrieved, rowsForQuality, tierLabel } from "./items";
+import {
+  ALL_QUALITIES,
+  bestSell,
+  cheapestBuy,
+  itemName,
+  lastRetrieved,
+  rowsForQuality,
+  tierLabel,
+} from "./items";
 import { PriceTable } from "./PriceTable";
 
 const spin = (on: boolean) => (on ? "animate-spin motion-reduce:animate-none" : undefined);
@@ -161,7 +169,8 @@ function ItemView({ detail }: { detail: ItemDetail }) {
   const defaultRegion = useDefaultMarketRegion();
   const [regionOverride, setRegion] = useState<Region | null>(null);
   const region = regionOverride ?? defaultRegion;
-  const [quality, setQuality] = useState<number>(1);
+  const [quality, setQuality] = useState<number>(ALL_QUALITIES);
+  const allQualities = quality === ALL_QUALITIES;
   const prices = useCachedPrices(itemId, region);
   const refresh = useRefreshPrices();
   const { mutate } = refresh;
@@ -185,15 +194,21 @@ function ItemView({ detail }: { detail: ItemDetail }) {
     (r) => r.price && (r.price.sellPriceMin !== null || r.price.buyPriceMax !== null),
   );
 
-  const calcParams = new URLSearchParams({ item: itemId, quality: String(quality) });
+  // The calculator works on one quality: with every quality shown, the cheapest purchase sets
+  // it and the sale price is that same quality's (never a margin across two qualities).
+  const calcQuality = allQualities ? (buy?.sellQuality ?? 1) : quality;
+  const calcSell = allQualities ? bestSell(rowsForQuality(all, calcQuality)) : sell;
+  const calcParams = new URLSearchParams({ item: itemId, quality: String(calcQuality) });
   if (buy?.price?.sellPriceMin) calcParams.set("buy", String(buy.price.sellPriceMin));
-  if (sell?.price?.buyPriceMax) calcParams.set("sell", String(sell.price.buyPriceMax));
+  if (calcSell?.price?.buyPriceMax) calcParams.set("sell", String(calcSell.price.buyPriceMax));
+  // History is kept per quality: with every quality shown, it follows the normal one (labelled).
+  const historyQuality = allQualities ? 1 : quality;
 
   return (
     <Page>
       <BackLink />
       <header className="flex flex-wrap items-end gap-x-6 gap-y-3 pb-6">
-        <ItemIcon itemId={itemId} quality={quality} size={72} className="-my-1" />
+        <ItemIcon itemId={itemId} quality={historyQuality} size={72} className="-my-1" />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-3">
             {tier && (
@@ -216,6 +231,13 @@ function ItemView({ detail }: { detail: ItemDetail }) {
           <Calculator aria-hidden />
           {t("market.item.calculate")}
         </Link>
+        <Link
+          to={`/crafting/${encodeURIComponent(itemId)}`}
+          className="inline-flex h-9 items-center gap-2 rounded-control border border-line-subtle px-3 text-[13px] text-fg hover:bg-surface-hover [&_svg]:size-4"
+        >
+          <Hammer aria-hidden />
+          {t("market.item.craft")}
+        </Link>
       </header>
 
       <div className="flex flex-wrap items-end gap-4 pb-5">
@@ -223,6 +245,7 @@ function ItemView({ detail }: { detail: ItemDetail }) {
         <Field label={t("market.item.quality")} className="w-44">
           {(p) => (
             <Select {...p} value={quality} onChange={(e) => setQuality(Number(e.target.value))}>
+              <option value={ALL_QUALITIES}>{t("market.item.allQualities")}</option>
               {QUALITIES.map((q) => (
                 <option key={q} value={q}>
                   {t(`qualities.q${q}`)}
@@ -296,12 +319,19 @@ function ItemView({ detail }: { detail: ItemDetail }) {
             body={t("market.item.noPricesBody")}
           />
         ) : (
-          <PriceTable rows={rows} />
+          <>
+            <PriceTable rows={rows} showQuality={allQualities} />
+            {allQualities && (
+              <p className="mt-2 px-5 text-[12px] text-fg-muted">
+                {t("market.item.allQualitiesHint")}
+              </p>
+            )}
+          </>
         )}
       </Panel>
       <p className="mt-3 text-[12px] text-fg-muted">{t("market.item.sourceNote")}</p>
 
-      {region && <HistoryPanel itemId={itemId} region={region} quality={quality} />}
+      {region && <HistoryPanel itemId={itemId} region={region} quality={historyQuality} />}
     </Page>
   );
 }

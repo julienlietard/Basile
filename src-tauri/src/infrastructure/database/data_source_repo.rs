@@ -74,6 +74,14 @@ pub async fn last_success_at(conn: &mut SqliteConnection, id: &str) -> AppResult
     Ok(value.flatten())
 }
 
+pub async fn is_enabled(conn: &mut SqliteConnection, id: &str) -> AppResult<bool> {
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM data_sources WHERE id = ?")
+        .bind(id)
+        .fetch_optional(conn)
+        .await?;
+    Ok(status.as_deref() == Some("enabled"))
+}
+
 /// Whether a source is in use (e.g. the capture, which follows its option).
 pub async fn set_enabled(
     conn: &mut SqliteConnection,

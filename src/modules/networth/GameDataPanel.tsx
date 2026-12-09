@@ -207,6 +207,21 @@ export function GameDataPanel({ profileId }: { profileId: string }) {
                 )}
               </dd>
             </div>
+            {data.equipment && (
+              <div>
+                <dt className="text-[12.5px] text-fg-muted">{t("netWorth.game.gear")}</dt>
+                <dd className="tabular font-display text-[26px] leading-tight text-fg">
+                  {/* Nothing valued yet (gear seen before values were read): unknown, not 0. */}
+                  {data.equipment.knownValue === 0 && data.equipment.unknownItems > 0 ? (
+                    <span className="text-[15px] text-fg-muted">
+                      {t("netWorth.game.gearUnknown")}
+                    </span>
+                  ) : (
+                    money(data.equipment.knownValue)
+                  )}
+                </dd>
+              </div>
+            )}
             {data.character.gold !== null && (
               <div>
                 <dt className="text-[12.5px] text-fg-muted">{t("netWorth.game.gold")}</dt>
@@ -233,6 +248,21 @@ export function GameDataPanel({ profileId }: { profileId: string }) {
             </ul>
           ) : (
             <p className="px-5 pb-3 text-[13px] text-fg-muted">{t("netWorth.game.noBankHint")}</p>
+          )}
+          {data.guildBanks.length > 0 && (
+            <section aria-label={t("netWorth.game.guildBanks")} className="mt-2">
+              <p className="px-5 pt-3 pb-1 text-[13px] font-semibold text-fg-secondary">
+                {t("netWorth.game.guildBanks")}
+              </p>
+              <p className="px-5 pb-2 text-[12.5px] text-fg-muted">
+                {t("netWorth.game.guildNote")}
+              </p>
+              <ul>
+                {data.guildBanks.map((bank) => (
+                  <Bank key={bank.zoneId} bank={bank} />
+                ))}
+              </ul>
+            </section>
           )}
           <p className="px-5 pt-2 pb-2 text-[12px] text-fg-muted">{t("netWorth.game.hint")}</p>
         </>

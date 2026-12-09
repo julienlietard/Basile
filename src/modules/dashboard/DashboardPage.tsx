@@ -10,14 +10,20 @@ import { useUiStore } from "@/core/stores/ui";
 import { CharacterHero } from "@/modules/character/CharacterHero";
 import { DetectedCharacters } from "@/modules/character/DetectedCharacters";
 import { useActiveProfile } from "@/modules/profile/api";
+import { SessionWidget } from "@/modules/sessions/SessionWidget";
 import { useDashboardWidgets } from "./api";
 import { CustomizeDialog } from "./CustomizeDialog";
 import { DataSourcesWidget, GoalsWidget, ProfileWidget, ShortcutsWidget } from "./widgets";
+
+/** Widgets that describe the active character. */
+const PROFILE_WIDGETS: readonly WidgetKey[] = ["profile", "session", "goals"];
 
 function Widget({ widgetKey, profile }: { widgetKey: WidgetKey; profile: Profile | null }) {
   switch (widgetKey) {
     case "profile":
       return profile ? <ProfileWidget profile={profile} /> : null;
+    case "session":
+      return profile ? <SessionWidget profile={profile} /> : null;
     case "goals":
       return profile ? <GoalsWidget profile={profile} /> : null;
     case "shortcuts":
@@ -79,8 +85,9 @@ export function DashboardPage() {
     );
   }
 
+  // Widgets about a character need one; the others show from the first launch.
   const visible = (widgets.data ?? []).filter(
-    (w) => w.enabled && (profile || (w.key !== "profile" && w.key !== "goals")),
+    (w) => w.enabled && (profile !== null || !PROFILE_WIDGETS.includes(w.key)),
   );
 
   return (
@@ -94,6 +101,7 @@ export function DashboardPage() {
       </div>
 
       {!profile && <Welcome />}
+      {profile && <DetectedCharacters seenOnly className="mb-6" />}
 
       {visible.length === 0 ? (
         <EmptyState

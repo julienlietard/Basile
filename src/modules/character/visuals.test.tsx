@@ -33,11 +33,14 @@ describe("character visuals", () => {
         equipment: {
           observedAt: recent,
           items: [
-            { slot: "bag", gameIndex: 1, item: bag },
-            { slot: "mount", gameIndex: 2, item: null },
+            { slot: "bag", gameIndex: 1, item: bag, quality: 2, value: 12_500 },
+            { slot: "mount", gameIndex: 2, item: null, quality: null, value: null },
           ],
+          knownValue: 12_500,
+          unknownItems: 1,
         },
         banks: [],
+        guildBanks: [],
         bankValue: 0,
         bankUnknownItems: 0,
       },
@@ -49,7 +52,8 @@ describe("character visuals", () => {
     expect(screen.getByRole("meter", { name: "Énergie" })).toHaveAttribute("aria-valuenow", "120");
 
     const gear = screen.getByRole("list", { name: "Équipement porté" });
-    expect(within(gear).getByText("Sac : Sac de l'adepte")).toBeInTheDocument();
+    expect(within(gear).getByText(/^Sac : Sac de l'adepte, 12\s500 silver$/u)).toBeInTheDocument();
+    expect(screen.getByText(/^Valeur estimée : 12\s500$/u)).toBeInTheDocument();
     expect(within(gear).getByText(/Monture : Objet inconnu du catalogue/)).toBeInTheDocument();
     expect(within(gear).getByText(/Tête : /)).toBeInTheDocument();
     // The emblem never claims to be the official crest.

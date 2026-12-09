@@ -1,0 +1,93 @@
+[
+  {
+    "numberOfParticipants": 1,
+    "groupMemberCount": 1,
+    "EventId": 1001,
+    "TimeStamp": "2026-12-09T19:26:06.817048Z",
+    "Killer": {
+      "AverageItemPower": 1295.17139,
+      "Name": "TestKiller",
+      "Equipment": {
+        "MainHand": { "Type": "T5_MAIN_SPEAR_LANCE_AVALON@2", "Count": 1, "Quality": 2 },
+        "OffHand": { "Type": "T6_OFF_TORCH@1", "Count": 1, "Quality": 3 },
+        "Head": { "Type": "T6_HEAD_LEATHER_SET2@1", "Count": 1, "Quality": 4 },
+        "Armor": { "Type": "T4_ARMOR_LEATHER_FEY@3", "Count": 1, "Quality": 4 },
+        "Shoes": { "Type": "T5_SHOES_CLOTH_SET3@2", "Count": 1, "Quality": 3 },
+        "Bag": null,
+        "Cape": { "Type": "T4_CAPEITEM_FW_THETFORD@1", "Count": 1, "Quality": 2 },
+        "Mount": { "Type": "T3_MOUNT_HORSE", "Count": 1, "Quality": 2 },
+        "Potion": { "Type": "T6_POTION_HEAL", "Count": 5, "Quality": 0 },
+        "Food": { "Type": "T5_MEAL_SOUP", "Count": 2, "Quality": 0 }
+      }
+    },
+    "Victim": {
+      "AverageItemPower": 1100.5,
+      "Name": "TestVictim",
+      "Equipment": {
+        "MainHand": { "Type": "T6_2H_FIRESTAFF", "Count": 1, "Quality": 1 },
+        "OffHand": null,
+        "Head": { "Type": "T6_HEAD_CLOTH_SET1", "Count": 1, "Quality": 1 },
+        "Armor": { "Type": "T6_ARMOR_CLOTH_SET1", "Count": 1, "Quality": 1 },
+        "Shoes": { "Type": "T6_SHOES_CLOTH_SET1", "Count": 1, "Quality": 1 },
+        "Cape": null,
+        "Mount": null,
+        "Potion": null,
+        "Food": null
+      }
+    },
+    "Participants": [
+      {
+        "AverageItemPower": 1295.17139,
+        "Name": "TestKiller",
+        "DamageDone": 1500.0,
+        "Equipment": {
+          "MainHand": { "Type": "T5_MAIN_SPEAR_LANCE_AVALON@2", "Count": 1, "Quality": 2 },
+          "OffHand": { "Type": "T6_OFF_TORCH@1", "Count": 1, "Quality": 3 },
+          "Head": { "Type": "T6_HEAD_LEATHER_SET2@1", "Count": 1, "Quality": 4 },
+          "Armor": { "Type": "T4_ARMOR_LEATHER_FEY@3", "Count": 1, "Quality": 4 },
+          "Shoes": { "Type": "T5_SHOES_CLOTH_SET3@2", "Count": 1, "Quality": 3 },
+          "Cape": { "Type": "T4_CAPEITEM_FW_THETFORD@1", "Count": 1, "Quality": 2 },
+          "Mount": { "Type": "T3_MOUNT_HORSE", "Count": 1, "Quality": 2 },
+          "Potion": { "Type": "T6_POTION_HEAL", "Count": 5, "Quality": 0 },
+          "Food": { "Type": "T5_MEAL_SOUP", "Count": 2, "Quality": 0 }
+        }
+      }
+    ],
+    "KillArea": "OPEN_WORLD",
+    "Category": null,
+    "Type": "KILL"
+  },
+  {
+    "numberOfParticipants": 2,
+    "EventId": 1002,
+    "TimeStamp": "2026-12-09T19:25:40.3763436Z",
+    "Killer": {
+      "AverageItemPower": 1200,
+      "Equipment": { "MainHand": { "Type": "T8_2H_FIRESTAFF" } }
+    },
+    "Victim": {
+      "AverageItemPower": 1000,
+      "Equipment": { "MainHand": { "Type": "T5_MAIN_SPEAR_LANCE_AVALON" } }
+    },
+    "Participants": [
+      { "AverageItemPower": 1200, "Equipment": { "MainHand": { "Type": "T8_2H_FIRESTAFF" } } },
+      { "AverageItemPower": 0, "Equipment": { "MainHand": { "Type": "T7_MAIN_HOLYSTAFF" } } }
+    ],
+    "KillArea": "OPEN_WORLD",
+    "Type": "KILL"
+  },
+  {
+    "EventId": 1003,
+    "TimeStamp": "2026-12-09T19:20:00Z",
+    "Killer": {
+      "AverageItemPower": 1400,
+      "Equipment": {
+        "MainHand": { "Type": "T8_2H_FIRESTAFF@1" },
+        "Potion": { "Type": "../etc" }
+      }
+    },
+    "Victim": { "Equipment": {} },
+    "Participants": [],
+    "Type": "KILL"
+  }
+]

@@ -67,8 +67,34 @@ observation (see `DATA_SOURCES.md`, Compliance).
 - [ ] Increment C: use the captured data (net worth filled automatically, inventory value with
       market prices, fame per session).
 
-## Phase 4 — Island & crafting
-Island setup, plots and buildings, crops and animals, yields, focus, crafting/refining simulator.
+## Phase 4 — Island & crafting (increments 4a and 4b)
+- [x] 4a: recipes imported with the catalogue (12 897 recipes, enchanted variants, alternatives);
+      crafting and refining simulator: return rate by place and focus, resources to buy at the
+      cheapest city, sale (order or instant) with market taxes, station fee, profit, value of a
+      focus point. Community figures labelled as such.
+- [x] 4b: islands (personal or guild, level, notes), plots with building, crop or animal and
+      planting date, harvest log, last 30 days valued at the best buy order; in backups (v4).
+- [ ] Later: mastery/specialisation focus reductions, quality outcomes of crafting, journals,
+      island yields if a reliable source appears, harvests read from the game.
+
+## Reliability (2026-12-09)
+- [x] Automatic daily backups (`<data>/backups`, 14 days kept), restorable from Settings with a
+      safety copy of the current state first.
+- [x] Characters seen playing without a profile are remembered and offered on the home page.
+
+## Meta builds (2026-12-09)
+- [x] PvP statistics from the official killboard: collection on demand then hourly, 30 days kept,
+      ranking by weapon or full build, filters (server, period, group size, minimum fights,
+      search by item name), detail (group sizes, food, potions, mounts, sets of a weapon).
+- [x] PvE and PvP guides from the MetaBattle wiki: activity, role, PvE/PvP, search on title,
+      items (FR/EN) and spells; old guides flagged; link to the guide.
+- [x] "Créer un build" from a statistic or a guide (gear, consumables, content, group size).
+- [ ] Later: PvE statistics need a source (none found); per-role weighting for group fights;
+      spell choices (the killboard gives none).
+
+## Next ideas
+- AI assistant (postponed by decision): would reason on Basile's local data (builds, prices,
+  sessions, meta statistics) to judge a build for a given activity.
 
 ## Phase 5 — World & activities
 Cities/zones reference, map only with a suitable authorised source, guides, favourites, planning.

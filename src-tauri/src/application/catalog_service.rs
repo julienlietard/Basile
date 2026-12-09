@@ -11,7 +11,7 @@ use crate::{
         time::now_utc,
     },
     error::{AppError, AppResult},
-    infrastructure::database::{catalog_repo, data_source_repo},
+    infrastructure::database::{catalog_repo, data_source_repo, recipe_repo},
 };
 
 pub async fn status(
@@ -25,6 +25,7 @@ pub async fn status(
         item_count,
         equipment_count: catalog_repo::count_equipment(&mut conn).await?,
         indexed_count: catalog_repo::count_indexed(&mut conn).await?,
+        recipe_count: recipe_repo::count(&mut conn).await?,
         imported_at: if item_count > 0 {
             data_source_repo::last_success_at(&mut conn, source_id).await?
         } else {
@@ -44,7 +45,7 @@ pub async fn import<S: CatalogSource>(pool: &SqlitePool, source: &S) -> AppResul
             .await?;
     }
 
-    let CatalogData { items, zones } = match source.fetch().await {
+    let CatalogData { items, zones, recipes } = match source.fetch().await {
         Ok(data) => data,
         Err(err) => {
             log::warn!("catalogue import failed: {err}");
@@ -61,6 +62,7 @@ pub async fn import<S: CatalogSource>(pool: &SqlitePool, source: &S) -> AppResul
     let mut tx = pool.begin().await?;
     catalog_repo::replace_all(&mut tx, &items).await?;
     catalog_repo::replace_zones(&mut tx, &zones).await?;
+    recipe_repo::replace_all(&mut tx, &recipes).await?;
     data_source_repo::record_success(&mut tx, source.source_id(), &now).await?;
     data_source_repo::finish_sync_run(&mut tx, &run_id, &now, Ok(items.len() as i64)).await?;
     tx.commit().await?;
@@ -97,7 +99,7 @@ pub async fn detail(pool: &SqlitePool, item_id: &str) -> AppResult<ItemDetail> {
 pub(crate) mod fakes {
     use super::*;
     use crate::infrastructure::integrations::catalog::{
-        apply_equipment, parse_catalog, parse_equipment, parse_zones,
+        apply_equipment, parse_catalog, parse_equipment, parse_recipes, parse_zones,
     };
 
     pub struct FixtureCatalog {
@@ -122,7 +124,8 @@ pub(crate) mod fakes {
             let zones = parse_zones(
                 br#"[{"Index":"3004","UniqueName":"Martlock"},{"Index":"3007","UniqueName":"Bank of Martlock"}]"#,
             )?;
-            Ok(CatalogData { items, zones })
+            let recipes = parse_recipes(include_bytes!("../../fixtures/catalog_recipes.json"))?;
+            Ok(CatalogData { items, zones, recipes })
         }
     }
 }

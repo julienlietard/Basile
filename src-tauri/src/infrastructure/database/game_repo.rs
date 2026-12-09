@@ -62,13 +62,15 @@ pub async fn set_equipment(
     conn: &mut SqliteConnection,
     profile_id: &str,
     items: &[Option<i64>],
+    detail: &[Option<BankItem>],
     observed_at: &str,
 ) -> AppResult<()> {
     sqlx::query(
-        "UPDATE game_character_state SET equipment = ?, equipment_observed_at = ? \
-         WHERE profile_id = ?",
+        "UPDATE game_character_state SET equipment = ?, equipment_detail = ?, \
+         equipment_observed_at = ? WHERE profile_id = ?",
     )
     .bind(serde_json::to_string(items)?)
+    .bind(serde_json::to_string(detail)?)
     .bind(observed_at)
     .bind(profile_id)
     .execute(conn)
@@ -76,20 +78,78 @@ pub async fn set_equipment(
     Ok(())
 }
 
-/// Last equipment seen (game order) and when.
+/// Last equipment seen (game order), what is known of each worn object, and when.
+pub struct WornRow {
+    pub items: Vec<Option<i64>>,
+    /// Same length as `items` when known; empty for equipment stored before values were read.
+    pub detail: Vec<Option<BankItem>>,
+    pub observed_at: String,
+}
+
 pub async fn equipment(
     conn: &mut SqliteConnection,
     profile_id: &str,
-) -> AppResult<Option<(Vec<Option<i64>>, String)>> {
-    let row: Option<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT equipment, equipment_observed_at FROM game_character_state WHERE profile_id = ?",
+) -> AppResult<Option<WornRow>> {
+    let row: Option<(Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT equipment, equipment_detail, equipment_observed_at FROM game_character_state \
+         WHERE profile_id = ?",
     )
     .bind(profile_id)
     .fetch_optional(conn)
     .await?;
     match row {
-        Some((Some(items), Some(at))) => Ok(Some((serde_json::from_str(&items)?, at))),
+        Some((Some(items), detail, Some(observed_at))) => Ok(Some(WornRow {
+            items: serde_json::from_str(&items)?,
+            detail: detail.as_deref().map(serde_json::from_str).transpose()?.unwrap_or_default(),
+            observed_at,
+        })),
         _ => Ok(None),
+    }
+}
+
+/// Where a bank tab is kept: the character's own banks or guild banks (never mixed).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Vault {
+    Personal,
+    Guild,
+}
+
+macro_rules! upsert_tab {
+    ($table:literal) => {
+        concat!(
+            "INSERT INTO ",
+            $table,
+            " (profile_id, zone_id, tab_index, tab_name, items, observed_at) ",
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (profile_id, zone_id, tab_index) DO UPDATE SET ",
+            "tab_name = excluded.tab_name, items = excluded.items, observed_at = excluded.observed_at"
+        )
+    };
+}
+
+macro_rules! select_tabs {
+    ($table:literal) => {
+        concat!(
+            "SELECT zone_id, tab_index, tab_name, items, observed_at FROM ",
+            $table,
+            " WHERE profile_id = ? ORDER BY zone_id, tab_index"
+        )
+    };
+}
+
+impl Vault {
+    // Fixed table names, composed at compile time: nothing reaches the SQL from outside.
+    const fn upsert_sql(self) -> &'static str {
+        match self {
+            Self::Personal => upsert_tab!("bank_tabs"),
+            Self::Guild => upsert_tab!("guild_bank_tabs"),
+        }
+    }
+
+    const fn select_sql(self) -> &'static str {
+        match self {
+            Self::Personal => select_tabs!("bank_tabs"),
+            Self::Guild => select_tabs!("guild_bank_tabs"),
+        }
     }
 }
 
@@ -104,21 +164,18 @@ pub struct BankTabRow {
 pub async fn upsert_bank_tab(
     conn: &mut SqliteConnection,
     profile_id: &str,
+    vault: Vault,
     tab: &BankTabRow,
 ) -> AppResult<()> {
-    sqlx::query(
-        "INSERT INTO bank_tabs (profile_id, zone_id, tab_index, tab_name, items, observed_at) \
-         VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (profile_id, zone_id, tab_index) DO UPDATE SET \
-           tab_name = excluded.tab_name, items = excluded.items, observed_at = excluded.observed_at",
-    )
-    .bind(profile_id)
-    .bind(&tab.zone_id)
-    .bind(i64::from(tab.tab_index))
-    .bind(&tab.tab_name)
-    .bind(serde_json::to_string(&tab.items)?)
-    .bind(&tab.observed_at)
-    .execute(conn)
-    .await?;
+    sqlx::query(vault.upsert_sql())
+        .bind(profile_id)
+        .bind(&tab.zone_id)
+        .bind(i64::from(tab.tab_index))
+        .bind(&tab.tab_name)
+        .bind(serde_json::to_string(&tab.items)?)
+        .bind(&tab.observed_at)
+        .execute(conn)
+        .await?;
     Ok(())
 }
 
@@ -131,18 +188,14 @@ struct TabRow {
     observed_at: String,
 }
 
-/// Every bank tab of a profile, by zone then tab order.
+/// Every bank tab of a profile (own or guild), by zone then tab order.
 pub async fn bank_tabs(
     conn: &mut SqliteConnection,
     profile_id: &str,
+    vault: Vault,
 ) -> AppResult<Vec<BankTabRow>> {
-    let rows: Vec<TabRow> = sqlx::query_as(
-        "SELECT zone_id, tab_index, tab_name, items, observed_at FROM bank_tabs \
-         WHERE profile_id = ? ORDER BY zone_id, tab_index",
-    )
-    .bind(profile_id)
-    .fetch_all(conn)
-    .await?;
+    let rows: Vec<TabRow> =
+        sqlx::query_as(vault.select_sql()).bind(profile_id).fetch_all(conn).await?;
     rows.into_iter()
         .map(|r| {
             Ok(BankTabRow {

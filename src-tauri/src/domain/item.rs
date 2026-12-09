@@ -176,6 +176,7 @@ pub struct WorldZone {
 pub struct CatalogData {
     pub items: Vec<CatalogItem>,
     pub zones: Vec<WorldZone>,
+    pub recipes: Vec<super::crafting::Recipe>,
 }
 
 impl CatalogItem {
@@ -201,6 +202,8 @@ pub struct CatalogStatus {
     /// Items with their in-game number. Zero with a non-empty catalogue means it must be
     /// updated before captured items can be named.
     pub indexed_count: i64,
+    /// Items that can be crafted or refined. Zero with items: the catalogue predates recipes.
+    pub recipe_count: i64,
     /// When the catalogue was last imported successfully (UTC), `None` if never.
     pub imported_at: Option<String>,
     pub source_url: String,

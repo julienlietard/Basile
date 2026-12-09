@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   BUILD_CONTENTS,
   GROUP_SIZES,
@@ -33,6 +33,8 @@ import {
   type BuildFormValues,
   type DraftSlots,
 } from "./logic";
+import { useWornBuild } from "./useWornBuild";
+import { isMetaStart } from "@/modules/meta/logic";
 
 function BackLink() {
   const { t } = useTranslation();
@@ -47,15 +49,28 @@ function BackLink() {
   );
 }
 
-function Editor({ build }: { build: Build | null }) {
+/** Starting point of a new build (from the gear worn in game). */
+interface EditorStart {
+  name: string;
+  draft: DraftSlots;
+  content?: BuildContent;
+  groupSize?: GroupSize;
+}
+
+function Editor({ build, start }: { build: Build | null; start?: EditorStart }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
   const create = useCreateBuild();
   const update = useUpdateBuild();
   const { ready } = useEquipmentReady();
-  const [values, setValues] = useState<BuildFormValues>(() => initialBuildValues(build));
-  const [draft, setDraft] = useState<DraftSlots>(() => draftFromBuild(build));
+  const [values, setValues] = useState<BuildFormValues>(() => ({
+    ...initialBuildValues(build),
+    ...(start ? { name: start.name } : {}),
+    ...(start?.content ? { content: start.content } : {}),
+    ...(start?.groupSize ? { groupSize: start.groupSize } : {}),
+  }));
+  const [draft, setDraft] = useState<DraftSlots>(() => start?.draft ?? draftFromBuild(build));
   const [errors, setErrors] = useState<BuildFormErrors>({});
   const [picking, setPicking] = useState<EquipmentSlot | null>(null);
   const pending = create.isPending || update.isPending;
@@ -264,10 +279,39 @@ function Editor({ build }: { build: Build | null }) {
 }
 
 export function BuildCreatePage() {
+  const { t } = useTranslation();
+  const [params] = useSearchParams();
+  const fromGear = params.get("from") === "gear";
+  const worn = useWornBuild();
+  // From a meta build (killboard statistics or a guide): passed in the navigation state.
+  const { state: routeState } = useLocation();
+  const fromMeta = isMetaStart(routeState) ? routeState.metaStart : undefined;
+  if (fromGear && worn.isLoading) {
+    return (
+      <Page>
+        <BackLink />
+        <LoadingState />
+      </Page>
+    );
+  }
+  // Waits for the gear before the editor starts: its fields are filled once, at mount.
+  const start = fromMeta
+    ? fromMeta
+    : fromGear && worn.draft
+      ? {
+          draft: worn.draft,
+          name: t("buildsFromGear.defaultName", { name: worn.characterName ?? "" }),
+        }
+      : undefined;
   return (
     <Page>
       <BackLink />
-      <Editor build={null} />
+      {fromGear && !worn.draft && (
+        <p role="status" className="mb-4 text-[13px] text-fg-muted">
+          {t("buildsFromGear.nothingWorn")}
+        </p>
+      )}
+      <Editor build={null} start={start} />
     </Page>
   );
 }

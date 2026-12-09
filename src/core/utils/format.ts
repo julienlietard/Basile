@@ -4,9 +4,14 @@
  * never a misleading zero.
  */
 
-export function formatNumber(value: number | null | undefined, locale: string): string | null {
+/** Whole numbers by default; `fractionDigits` keeps up to that many decimals ("3,1"). */
+export function formatNumber(
+  value: number | null | undefined,
+  locale: string,
+  fractionDigits = 0,
+): string | null {
   if (value === null || value === undefined || !Number.isFinite(value)) return null;
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: fractionDigits }).format(value);
 }
 
 export function formatPercent(ratio: number, locale: string): string {

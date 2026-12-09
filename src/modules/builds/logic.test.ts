@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Build, CatalogItem } from "@/core/contracts";
+import type { Build, CatalogItem, EquipmentView } from "@/core/contracts";
 import {
+  draftFromEquipment,
+  wearsBuild,
   completeTotal,
   draftFromBuild,
   filterBuilds,
@@ -153,5 +155,54 @@ describe("builds logic", () => {
       }),
     ).toBe(5);
     expect(completeTotal({ ...cost, missing: 1, knownTotal: 5 })).toBeNull();
+  });
+});
+
+describe("build from the gear worn in game", () => {
+  const bag = item("T4_BAG", { slot: "bag" });
+  const ox = item("T6_MOUNT_OX", { slot: "mount" });
+  const equipment: EquipmentView = {
+    observedAt: "2026-12-09T17:00:00.000Z",
+    knownValue: 0,
+    unknownItems: 0,
+    items: [
+      { slot: "bag", gameIndex: 1, item: bag, quality: 3, value: null },
+      { slot: "mount", gameIndex: 2, item: ox, quality: null, value: null },
+      { slot: "cape", gameIndex: 3, item: null, quality: 1, value: null },
+    ],
+  };
+  const build = (slots: Build["slots"]): Build => ({
+    id: "b",
+    name: "B",
+    content: "pve",
+    groupSize: null,
+    notes: null,
+    favorite: false,
+    tags: [],
+    slots,
+    createdAt: "",
+    updatedAt: "",
+  });
+
+  it("drafts the worn items, unknown quality as normal, unknown items left out", () => {
+    const draft = draftFromEquipment(equipment);
+    expect(Object.keys(draft).sort()).toEqual(["bag", "mount"]);
+    expect(draft.bag?.quality).toBe(3);
+    expect(draft.mount?.quality).toBe(1);
+  });
+
+  it("recognises a saved build that is exactly the gear worn", () => {
+    const same = build([
+      { slot: "bag", itemId: "T4_BAG", quality: 3 },
+      { slot: "mount", itemId: "T6_MOUNT_OX", quality: 4 },
+    ]);
+    expect(wearsBuild(same, equipment)).toBe(true);
+    const otherQuality = build([
+      { slot: "bag", itemId: "T4_BAG", quality: 2 },
+      { slot: "mount", itemId: "T6_MOUNT_OX", quality: 1 },
+    ]);
+    expect(wearsBuild(otherQuality, equipment)).toBe(false);
+    const extraSlot = build([...same.slots, { slot: "head", itemId: "T4_HEAD", quality: 1 }]);
+    expect(wearsBuild(extraSlot, equipment)).toBe(false);
   });
 });

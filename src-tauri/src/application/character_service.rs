@@ -159,14 +159,24 @@ pub async fn detected(pool: &SqlitePool, dir: Option<&Path>) -> AppResult<Vec<De
     };
     let mut conn = pool.acquire().await?;
     let profiles = profile_repo::list(&mut conn).await?;
-    Ok(names
+    let seen = character_repo::seen(&mut conn).await?;
+    // Seen playing first (most recent first), then the names from the settings files.
+    let mut all: Vec<(String, Option<String>)> =
+        seen.into_iter().map(|(name, at)| (name, Some(at))).collect();
+    for name in names {
+        if !all.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
+            all.push((name, None));
+        }
+    }
+    Ok(all
         .into_iter()
-        .map(|name| DetectedCharacter {
+        .map(|(name, seen_in_game_at)| DetectedCharacter {
             profile_id: profiles
                 .iter()
                 .find(|p| p.character_name.trim().eq_ignore_ascii_case(&name))
                 .map(|p| p.id.clone()),
             name,
+            seen_in_game_at,
         })
         .collect())
 }

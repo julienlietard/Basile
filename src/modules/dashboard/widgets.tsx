@@ -231,18 +231,23 @@ function SourceStatus({ source }: { source: DataSource }) {
 }
 
 function sourceText(
-  t: ReturnType<typeof useTranslation>["t"],
+  { i18n }: Pick<ReturnType<typeof useTranslation>, "i18n">,
   id: string,
   kind: "names" | "descriptions",
-) {
-  // Unknown sources (added by a newer version) fall back to their stable id.
-  return t(`dashboard.sources.${kind}.${id}` as "dashboard.sources.names.albion_data_project", {
-    defaultValue: id,
-  });
+): string {
+  // Source ids come from the database: looked up as data, not as typed keys. Unknown sources
+  // (added by a newer version) fall back to their stable id.
+  const text: unknown = i18n.getResource(
+    i18n.resolvedLanguage ?? i18n.language,
+    "translation",
+    `dashboard.sources.${kind}.${id}`,
+  );
+  return typeof text === "string" ? text : id;
 }
 
 export function DataSourcesWidget() {
-  const { t, i18n } = useTranslation();
+  const translation = useTranslation();
+  const { t, i18n } = translation;
   const sources = useDataSources();
   return (
     <Panel>
@@ -276,12 +281,12 @@ export function DataSourcesWidget() {
               <li key={s.id} className="py-3">
                 <div className="flex items-center gap-2">
                   <p className="flex-1 text-[13.5px] font-medium text-fg">
-                    {sourceText(t, s.id, "names")}
+                    {sourceText(translation, s.id, "names")}
                   </p>
                   <SourceStatus source={s} />
                 </div>
                 <p className="mt-1 max-w-[60ch] text-[12.5px] text-fg-secondary">
-                  {sourceText(t, s.id, "descriptions")}
+                  {sourceText(translation, s.id, "descriptions")}
                 </p>
                 <p className="mt-1 text-[12px] text-fg-muted">
                   {s.isOfficial

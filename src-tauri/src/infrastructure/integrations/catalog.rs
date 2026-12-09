@@ -13,7 +13,10 @@ use serde::{
 use super::http::{self, Throttle};
 use crate::{
     application::ports::CatalogSource,
-    domain::item::{CatalogData, CatalogItem, EquipmentSlot, ItemId, WorldZone},
+    domain::{
+        crafting::{Ingredient, Recipe},
+        item::{CatalogData, CatalogItem, EquipmentSlot, ItemId, WorldZone},
+    },
     error::{AppError, AppResult},
 };
 
@@ -57,11 +60,13 @@ impl CatalogSource for CatalogDownloader {
         let response = http::get(&self.client, &self.throttle, &self.url, &[]).await?;
         let mut items = parse_catalog(&http::read_bytes(response, MAX_BODY).await?)?;
         let response = http::get(&self.client, &self.throttle, &self.equipment_url, &[]).await?;
-        let equipment = parse_equipment(&http::read_bytes(response, MAX_BODY).await?)?;
+        let game_items = http::read_bytes(response, MAX_BODY).await?;
+        let equipment = parse_equipment(&game_items)?;
+        let recipes = parse_recipes(&game_items)?;
         apply_equipment(&mut items, &equipment);
         let response = http::get(&self.client, &self.throttle, WORLD_URL, &[]).await?;
         let zones = parse_zones(&http::read_bytes(response, MAX_BODY).await?)?;
-        Ok(CatalogData { items, zones })
+        Ok(CatalogData { items, zones, recipes })
     }
 }
 
@@ -278,6 +283,128 @@ pub fn parse_equipment(body: &[u8]) -> AppResult<HashMap<String, EquipmentInfo>>
     Ok(out)
 }
 
+/// Catalogue id of a game item: the name, plus `@level` when enchanted.
+fn catalog_id(name: &str, level: i64) -> String {
+    if level > 0 { format!("{name}@{level}") } else { name.to_owned() }
+}
+
+/// A numeric attribute (`"@count": "16"`), whole or decimal.
+fn attr(node: &serde_json::Value, key: &str) -> Option<i64> {
+    let raw = node.get(key)?.as_str()?.trim();
+    raw.parse::<i64>().ok().or_else(|| raw.parse::<f64>().ok().map(|v| v.round() as i64))
+}
+
+/// A field that the XML-to-JSON dump writes as one object or as a list of them.
+fn nodes(node: Option<&serde_json::Value>) -> Vec<&serde_json::Value> {
+    match node {
+        Some(serde_json::Value::Array(list)) => list.iter().collect(),
+        Some(value @ serde_json::Value::Object(_)) => vec![value],
+        _ => Vec::new(),
+    }
+}
+
+/// One recipe, unless it asks for something other than items (a currency, a faction standing):
+/// those are shop exchanges, not crafting.
+fn recipe_from(
+    requirements: &serde_json::Value,
+    item_id: &str,
+    values: &HashMap<String, i64>,
+) -> Option<Recipe> {
+    let special = ["currency", "@gold", "playerfactionstanding", "standing"];
+    if special.iter().any(|key| requirements.get(key).is_some()) {
+        return None;
+    }
+    let mut ingredients = Vec::new();
+    for resource in nodes(requirements.get("craftresource")) {
+        let name = resource.get("@uniquename")?.as_str()?;
+        let count = attr(resource, "@count").filter(|c| *c > 0)?;
+        ingredients.push(Ingredient {
+            item_id: catalog_id(name, attr(resource, "@enchantmentlevel").unwrap_or(0)),
+            count,
+            returnable: attr(resource, "@maxreturnamount") != Some(0),
+        });
+    }
+    if ingredients.is_empty() {
+        return None;
+    }
+    let item_value = ingredients
+        .iter()
+        .map(|i| values.get(&i.item_id).map(|v| v * i.count))
+        .sum::<Option<i64>>();
+    Some(Recipe {
+        item_id: item_id.to_owned(),
+        variant: 0,
+        amount: attr(requirements, "@amountcrafted").unwrap_or(1).max(1),
+        silver: attr(requirements, "@silver").unwrap_or(0).max(0),
+        focus: attr(requirements, "@craftingfocus").filter(|f| *f > 0),
+        item_value,
+        ingredients,
+    })
+}
+
+/// Every crafting and refining recipe of the raw game item dump (`items.json`), enchanted
+/// variants included, alternatives numbered per item; identical alternatives are merged.
+pub fn parse_recipes(body: &[u8]) -> AppResult<Vec<Recipe>> {
+    let raw: serde_json::Value = serde_json::from_slice(body)
+        .map_err(|e| AppError::Provider(format!("unexpected item data payload: {e}")))?;
+    let groups = raw
+        .get("items")
+        .and_then(serde_json::Value::as_object)
+        .ok_or_else(|| AppError::Provider("item data has no items".into()))?;
+    let items: Vec<&serde_json::Value> = groups
+        .iter()
+        .filter(|(key, _)| !key.starts_with('@'))
+        .flat_map(|(_, group)| nodes(Some(group)))
+        .collect();
+
+    let mut values = HashMap::new();
+    for item in &items {
+        let Some(name) = item.get("@uniquename").and_then(serde_json::Value::as_str) else {
+            continue;
+        };
+        if let Some(value) = attr(item, "@itemvalue").filter(|v| *v > 0) {
+            values.insert(catalog_id(name, attr(item, "@enchantmentlevel").unwrap_or(0)), value);
+        }
+    }
+
+    let mut recipes: Vec<Recipe> = Vec::new();
+    let mut push = |recipe: Recipe| {
+        let same_item = recipes.iter().filter(|r| r.item_id == recipe.item_id);
+        if same_item.clone().any(|r| r.ingredients == recipe.ingredients) {
+            return;
+        }
+        let variant = same_item.count() as u32;
+        recipes.push(Recipe { variant, ..recipe });
+    };
+    for item in &items {
+        let Some(name) = item.get("@uniquename").and_then(serde_json::Value::as_str) else {
+            continue;
+        };
+        let id = catalog_id(name, attr(item, "@enchantmentlevel").unwrap_or(0));
+        for requirements in nodes(item.get("craftingrequirements")) {
+            if let Some(recipe) = recipe_from(requirements, &id, &values) {
+                push(recipe);
+            }
+        }
+        let enchantments = item.get("enchantments").and_then(|e| e.get("enchantment"));
+        for enchantment in nodes(enchantments) {
+            let Some(level) = attr(enchantment, "@enchantmentlevel").filter(|l| *l > 0) else {
+                continue;
+            };
+            let id = catalog_id(name, level);
+            for requirements in nodes(enchantment.get("craftingrequirements")) {
+                if let Some(recipe) = recipe_from(requirements, &id, &values) {
+                    push(recipe);
+                }
+            }
+        }
+    }
+    if recipes.is_empty() {
+        return Err(AppError::Provider("item data contains no recipe".into()));
+    }
+    Ok(recipes)
+}
+
 /// Annotates catalogue entries (every enchantment level) with their equipment facts.
 pub fn apply_equipment(items: &mut [CatalogItem], equipment: &HashMap<String, EquipmentInfo>) {
     for item in items {
@@ -322,6 +449,68 @@ mod tests {
         assert_eq!(find("T4_POTION_HEAL").slot, Some(EquipmentSlot::Potion));
         assert_eq!(find("T3_FIBER").slot, None);
         assert_eq!(find("UNIQUE_OFF_VANITY_WEDDING_DRESS").slot, None);
+    }
+
+    #[test]
+    fn recipes_are_read_as_the_game_lists_them() {
+        let recipes =
+            parse_recipes(include_bytes!("../../../fixtures/catalog_recipes.json")).unwrap();
+        let of = |id: &str| recipes.iter().filter(|r| r.item_id == id).collect::<Vec<_>>();
+
+        // Refining, with its alternative using a faction token.
+        let planks = of("T4_PLANKS");
+        assert_eq!(planks.len(), 2);
+        assert_eq!((planks[0].variant, planks[1].variant), (0, 1));
+        assert_eq!(planks[0].ingredients[0].count, 2);
+        assert_eq!(planks[0].item_value, Some(2 * 8 + 8));
+        assert_eq!(planks[1].item_value, None, "the token has no item value");
+        // Enchanted refined resource: its own id, enchanted raw resource, flat lower planks.
+        let enchanted = of("T4_PLANKS_LEVEL1@1");
+        assert_eq!(enchanted[0].ingredients[0].item_id, "T4_WOOD_LEVEL1@1");
+        assert_eq!(enchanted[0].ingredients[1].item_id, "T3_PLANKS");
+        // Equipment and its enchanted recipe.
+        assert_eq!(of("T4_BAG")[0].focus, Some(858));
+        assert_eq!(of("T4_BAG@1")[0].ingredients[1].item_id, "T4_LEATHER_LEVEL1@1");
+        // Artefact never returned; the duplicate "swap" recipe merged.
+        let crossbow = of("T4_2H_CROSSBOWLARGE_MORGANA");
+        assert_eq!(crossbow.len(), 1);
+        assert!(!crossbow[0].ingredients[1].returnable);
+        assert!(crossbow[0].ingredients[0].returnable);
+        // Several items per craft; exchanges against a currency are not recipes.
+        assert_eq!(of("T4_POTION_HEAL")[0].amount, 5);
+        assert!(of("T4_MAIN_SWORD_KEEPER").is_empty());
+        assert!(parse_recipes(br#"{"items":{}}"#).is_err());
+    }
+
+    /// Development check on a downloaded `items.json`: `BASILE_ITEMS_JSON=<file> cargo test
+    /// real_recipes -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs a downloaded game item dump"]
+    fn real_recipes() {
+        let path = std::env::var("BASILE_ITEMS_JSON").expect("BASILE_ITEMS_JSON");
+        let recipes = parse_recipes(&std::fs::read(path).unwrap()).unwrap();
+        let items: std::collections::HashSet<_> = recipes.iter().map(|r| &r.item_id).collect();
+        println!("{} recipes for {} items", recipes.len(), items.len());
+        for id in ["T4_PLANKS", "T6_PLANKS_LEVEL2@2", "T6_2H_CROSSBOW@1", "T4_POTION_HEAL"] {
+            for r in recipes.iter().filter(|r| r.item_id == id) {
+                println!(
+                    "{id} #{} x{} focus {:?} value {:?}: {:?}",
+                    r.variant,
+                    r.amount,
+                    r.focus,
+                    r.item_value,
+                    r.ingredients
+                        .iter()
+                        .map(|i| format!(
+                            "{}x{}{}",
+                            i.count,
+                            i.item_id,
+                            if i.returnable { "" } else { " (no return)" }
+                        ))
+                        .collect::<Vec<_>>()
+                );
+            }
+        }
     }
 
     #[test]

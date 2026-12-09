@@ -114,7 +114,7 @@ export interface CaptureStatus {
   topOperations: CodeCount[];
 }
 
-export const WIDGET_KEYS = ["profile", "goals", "shortcuts", "data_sources"] as const;
+export const WIDGET_KEYS = ["profile", "session", "goals", "shortcuts", "data_sources"] as const;
 export type WidgetKey = (typeof WIDGET_KEYS)[number];
 
 export interface DashboardWidget {
@@ -169,6 +169,7 @@ export interface BackupSummary {
   netWorthEntries: number;
   builds: number;
   progressionTracks: number;
+  islands: number;
 }
 
 // ── Catalogue (community source: ao-data/ao-bin-dumps) ──────────────────────
@@ -211,6 +212,8 @@ export interface CatalogStatus {
   equipmentCount: number;
   /** 0 with items: the catalogue predates in-game numbers and must be updated. */
   indexedCount: number;
+  /** Items that can be crafted or refined; 0 with items: the catalogue predates recipes. */
+  recipeCount: number;
   importedAt: string | null;
   sourceUrl: string;
 }
@@ -306,6 +309,120 @@ export interface NetWorthEntry {
   updatedAt: string;
 }
 
+// ── Islands (kept by hand) ───────────────────────────────────────────────────
+
+export const BUILDINGS = [
+  "farm",
+  "herb_garden",
+  "pasture",
+  "kennel",
+  "house",
+  "workshop",
+  "other",
+] as const;
+export type Building = (typeof BUILDINGS)[number];
+export type IslandKind = "personal" | "guild";
+
+export interface Plot {
+  id: string;
+  building: Building;
+  /** Seed, sapling or young animal there (catalogue id). */
+  cropItemId: string | null;
+  /** Calendar date `YYYY-MM-DD`. */
+  plantedOn: string | null;
+  notes: string | null;
+}
+
+export interface PlotView extends Plot {
+  crop: CatalogItem | null;
+}
+
+export interface Harvest {
+  id: string;
+  islandId: string;
+  /** `null` when not given or when the plot was removed since. */
+  plotId: string | null;
+  harvestedOn: string;
+  itemId: string;
+  quantity: number;
+  createdAt: string;
+}
+
+export interface HarvestView extends Harvest {
+  item: CatalogItem | null;
+}
+
+export interface IslandView {
+  id: string;
+  profileId: string;
+  name: string;
+  kind: IslandKind;
+  /** 1 to 6, `null` when not entered. */
+  level: number | null;
+  notes: string | null;
+  plots: PlotView[];
+  /** Latest harvests, most recent first. */
+  harvests: HarvestView[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlotInput {
+  /** Kept for an existing plot (harvests point to it); absent for a new one. */
+  id: string | null;
+  building: Building;
+  cropItemId: string | null;
+  plantedOn: string | null;
+  notes: string | null;
+}
+
+export interface IslandInput {
+  name: string;
+  kind: IslandKind;
+  level: number | null;
+  notes: string | null;
+  plots: PlotInput[];
+}
+
+export interface HarvestInput {
+  harvestedOn: string;
+  plotId: string | null;
+  itemId: string;
+  quantity: number;
+}
+
+// ── Crafting and refining (recipes from the game data) ──────────────────────
+
+export interface Ingredient {
+  itemId: string;
+  count: number;
+  /** Whether the resource return rate applies (artefacts, tokens: never returned). */
+  returnable: boolean;
+}
+
+export interface IngredientView extends Ingredient {
+  item: CatalogItem | null;
+}
+
+export interface RecipeView {
+  variant: number;
+  /** Items produced by one craft. */
+  amount: number;
+  /** Silver asked by the game per craft. */
+  silver: number;
+  /** Base focus of one craft, before specialisation reductions. */
+  focus: number | null;
+  /** Base of the station usage fee; `null` when an ingredient has no known value. */
+  itemValue: number | null;
+  ingredients: IngredientView[];
+}
+
+export interface CraftingView {
+  item: CatalogItem;
+  /** Empty when the item cannot be crafted. */
+  recipes: RecipeView[];
+}
+
 // ── Data read from the game (passive capture) ────────────────────────────────
 
 /** Health and energy when the character entered its current zone. */
@@ -329,12 +446,33 @@ export interface EquippedItemView {
   gameIndex: number;
   /** `null` when the catalogue does not know this in-game number. */
   item: CatalogItem | null;
+  quality: number | null;
+  /** The game's estimated value of the worn item; `null` when unknown. */
+  value: number | null;
 }
 
 /** What the character wore the last time the game said so (empty slots left out). */
 export interface EquipmentView {
   observedAt: string;
   items: EquippedItemView[];
+  knownValue: number;
+  unknownItems: number;
+}
+
+/** A play session: from the first thing seen in game to 30 minutes without activity. */
+export interface GameSession {
+  id: string;
+  startedAt: string;
+  lastActivityAt: string;
+  /** `null` until the game has given the fame total. */
+  fameGained: number | null;
+  /** Purse change (spending makes it lower). */
+  silverNet: number;
+  silverLooted: number;
+  /** Items picked up, most valuable first. */
+  loot: BankItemView[];
+  lootValue: number;
+  lootUnknown: number;
 }
 
 export interface BankItemView {
@@ -370,6 +508,8 @@ export interface GameOverview {
   character: CharacterGameState | null;
   equipment: EquipmentView | null;
   banks: BankView[];
+  /** Guild banks seen by the character: informative, not part of its net worth. */
+  guildBanks: BankView[];
   bankValue: number;
   bankUnknownItems: number;
 }
@@ -550,6 +690,138 @@ export interface CharacterOverview {
 export interface DetectedCharacter {
   name: string;
   profileId: string | null;
+  /** When the capture last saw it playing without a profile; `null`: from the settings files. */
+  seenInGameAt: string | null;
+}
+
+/** A backup Basile wrote by itself (daily, or just before a restore). */
+export interface AutoBackup {
+  fileName: string;
+  /** `YYYY-MM-DD` for a daily backup, a timestamp for a safety copy. */
+  label: string;
+  beforeRestore: boolean;
+  sizeBytes: number;
+}
+
+// ----- Meta builds -----
+
+export const META_SIZES = ["solo", "small", "medium", "large"] as const;
+/** Attackers in a kill: 1, 2 to 5, 6 to 20, more than 20. */
+export type MetaSize = (typeof META_SIZES)[number];
+export type MetaSort = "score" | "popular" | "win_rate";
+export type MetaGrouping = "build" | "weapon";
+
+export interface MetaQuery {
+  region: Region;
+  days: number;
+  size: MetaSize | null;
+  grouping: MetaGrouping;
+  sort: MetaSort;
+  search: string | null;
+  minGames: number;
+}
+
+export interface MetaItem {
+  slot: EquipmentSlot;
+  itemId: string;
+  item: CatalogItem | null;
+}
+
+export interface MetaBuild {
+  /** Worn set or weapon: the key of the detail query. */
+  key: string;
+  items: MetaItem[];
+  wins: number;
+  losses: number;
+  winRate: number;
+  /** Win rate corrected for the number of fights (lower bound of its 95 % interval). */
+  score: number;
+  averageItemPower: number | null;
+  lastSeenAt: string;
+  variants: number;
+}
+
+export interface MetaPvpView {
+  builds: MetaBuild[];
+  killCount: number;
+  oldestAt: string | null;
+  newestAt: string | null;
+  lastCollectedAt: string | null;
+  autoCollect: boolean;
+}
+
+export interface MetaChoice {
+  itemId: string;
+  item: CatalogItem | null;
+  count: number;
+}
+
+export interface MetaSizeStat {
+  size: MetaSize;
+  wins: number;
+  losses: number;
+}
+
+export interface MetaBuildDetail {
+  key: string;
+  sizes: MetaSizeStat[];
+  foods: MetaChoice[];
+  potions: MetaChoice[];
+  mounts: MetaChoice[];
+  sets: MetaBuild[];
+}
+
+export interface CollectReport {
+  newKills: number;
+  killCount: number;
+}
+
+export type GuideKind = "pve" | "pvp";
+export const GUIDE_ACTIVITIES = [
+  "open_world",
+  "dungeon",
+  "corrupted",
+  "mists",
+  "depths",
+  "hellgate",
+  "zvz",
+  "ganking",
+  "gathering",
+  "crystal",
+] as const;
+export type GuideActivity = (typeof GUIDE_ACTIVITIES)[number];
+export const GUIDE_ROLES = ["tank", "healer", "support", "melee", "ranged"] as const;
+export type GuideRole = (typeof GUIDE_ROLES)[number];
+
+/** An item as the guide names it (English game name), with its catalogue entry if found. */
+export interface GuideItemRef {
+  name: string;
+  itemId: string | null;
+  item: CatalogItem | null;
+}
+
+export interface GuideSlot {
+  slot: EquipmentSlot;
+  item: GuideItemRef;
+  alternatives: GuideItemRef[];
+  /** Spell names as the guide writes them (English). */
+  skills: string[];
+}
+
+export interface MetaGuide {
+  pageId: number;
+  title: string;
+  url: string;
+  kind: GuideKind;
+  activities: string[];
+  roles: string[];
+  slots: GuideSlot[];
+  updatedAt: string;
+}
+
+export interface MetaGuidesView {
+  guides: MetaGuide[];
+  fetchedAt: string | null;
 }
 
 export type AppErrorCode =
@@ -588,6 +860,24 @@ export interface Commands {
   get_icon_cache_stats: { args: Record<string, never>; result: IconCacheStats };
   get_capture_status: { args: Record<string, never>; result: CaptureStatus };
   get_game_overview: { args: { profileId: string }; result: GameOverview };
+  get_crafting: { args: { itemId: string }; result: CraftingView };
+  list_islands: { args: { profileId: string }; result: IslandView[] };
+  list_auto_backups: { args: Record<string, never>; result: AutoBackup[] };
+  get_meta_pvp: { args: { query: MetaQuery }; result: MetaPvpView };
+  get_meta_build_detail: { args: { query: MetaQuery; key: string }; result: MetaBuildDetail };
+  collect_meta_pvp: { args: { region: Region }; result: CollectReport };
+  set_meta_auto_collect: { args: { enabled: boolean }; result: null };
+  get_meta_guides: { args: Record<string, never>; result: MetaGuidesView };
+  refresh_meta_guides: { args: Record<string, never>; result: MetaGuidesView };
+  restore_auto_backup: { args: { fileName: string }; result: BackupSummary };
+  create_island: { args: { profileId: string; input: IslandInput }; result: IslandView };
+  update_island: { args: { id: string; input: IslandInput }; result: IslandView };
+  delete_island: { args: { id: string }; result: null };
+  add_harvest: { args: { islandId: string; input: HarvestInput }; result: IslandView };
+  delete_harvest: { args: { id: string }; result: null };
+  get_cached_prices_many: { args: { itemIds: string[]; region: Region }; result: ItemPrices[] };
+  refresh_prices_for: { args: { itemIds: string[]; region: Region }; result: ItemPrices[] };
+  list_game_sessions: { args: { profileId: string }; result: GameSession[] };
   get_character_overview: { args: { profileId: string }; result: CharacterOverview };
   sync_character: { args: { profileId: string }; result: CharacterOverview };
   search_game_characters: { args: { region: Region; name: string }; result: GameCharacterHit[] };

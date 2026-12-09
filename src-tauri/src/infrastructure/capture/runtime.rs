@@ -338,6 +338,10 @@ fn to_json(v: &super::photon::Value) -> serde_json::Value {
         V::Float(f) => json!(f),
         V::Double(d) => json!(d),
         V::Str(s) => json!(s),
+        // Short byte arrays are ids (containers, tabs): their value matters to match them.
+        V::Bytes(b) if b.len() <= 64 => {
+            json!({ "hex": b.iter().map(|x| format!("{x:02x}")).collect::<String>() })
+        }
         V::Bytes(b) => json!({ "bytes": b.len() }),
         V::Array(items) => serde_json::Value::Array(items.iter().map(to_json).collect()),
         V::Dictionary(pairs) => serde_json::Value::Array(

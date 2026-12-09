@@ -14,18 +14,57 @@ export function tierLabel(item: Pick<CatalogItem, "tier" | "enchantment">): stri
   return item.enchantment > 0 ? `${item.tier}.${item.enchantment}` : `${item.tier}`;
 }
 
+/** Choice meaning "every quality": each city shows its best offers, whatever their quality. */
+export const ALL_QUALITIES = 0;
+
 export interface PriceRow {
   location: MarketLocation;
   /** `null` when the source has no line for this city and quality. */
   price: MarketPrice | null;
+  /** Quality of the sell price and of the buy order shown (they may differ across qualities). */
+  sellQuality: number | null;
+  buyQuality: number | null;
 }
 
-/** One row per known city (fixed order), for the chosen quality. */
+/**
+ * One row per known city (fixed order), for the chosen quality. With ALL_QUALITIES, each city
+ * gets its lowest sell price and its highest buy order among all qualities, each with the
+ * quality it belongs to (never presented as one quality's price).
+ */
 export function rowsForQuality(prices: MarketPrice[], quality: number): PriceRow[] {
-  return MARKET_LOCATIONS.map((location) => ({
-    location,
-    price: prices.find((p) => p.location === location && p.quality === quality) ?? null,
-  }));
+  return MARKET_LOCATIONS.map((location) => {
+    if (quality !== ALL_QUALITIES) {
+      const price = prices.find((p) => p.location === location && p.quality === quality) ?? null;
+      return {
+        location,
+        price,
+        sellQuality: price?.sellPriceMin != null ? quality : null,
+        buyQuality: price?.buyPriceMax != null ? quality : null,
+      };
+    }
+    const lines = prices.filter((p) => p.location === location);
+    let sell: MarketPrice | null = null;
+    let buy: MarketPrice | null = null;
+    for (const p of lines) {
+      if (p.sellPriceMin !== null && (sell === null || p.sellPriceMin < (sell.sellPriceMin ?? 0)))
+        sell = p;
+      if (p.buyPriceMax !== null && (buy === null || p.buyPriceMax > (buy.buyPriceMax ?? 0)))
+        buy = p;
+    }
+    const base = sell ?? buy;
+    return {
+      location,
+      price: base && {
+        ...base,
+        sellPriceMin: sell?.sellPriceMin ?? null,
+        sellPriceMinAt: sell?.sellPriceMinAt ?? null,
+        buyPriceMax: buy?.buyPriceMax ?? null,
+        buyPriceMaxAt: buy?.buyPriceMaxAt ?? null,
+      },
+      sellQuality: sell?.quality ?? null,
+      buyQuality: buy?.quality ?? null,
+    };
+  });
 }
 
 /**

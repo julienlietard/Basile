@@ -24,7 +24,7 @@ use crate::{
         database,
         integrations::{
             aodp::AodpClient, catalog::CatalogDownloader, gameinfo::GameinfoClient,
-            render::RenderClient,
+            metabattle::MetabattleClient, render::RenderClient,
         },
     },
     state::{AppPaths, AppState},
@@ -51,6 +51,39 @@ pub(crate) fn capture_recorder() -> Option<infrastructure::capture::runtime::Mes
             None
         }
     }
+}
+
+/// Writes the day's backup at startup, then checks every hour (the app may stay open for days).
+fn schedule_auto_backups(pool: sqlx::SqlitePool, folder: std::path::PathBuf, version: String) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let today = chrono::Local::now().date_naive().format("%Y-%m-%d").to_string();
+            if let Err(err) =
+                application::auto_backup::run_if_due(&pool, &folder, &version, &today).await
+            {
+                log::warn!("automatic backup not written: {err}");
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+        }
+    });
+}
+
+/// Reads the killboard every hour while Basile is open, once the player turned it on.
+/// The first run waits a few minutes: startup stays quick.
+fn schedule_meta_collection(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(180)).await;
+        loop {
+            if let Some(state) = app.try_state::<AppState>()
+                && let Err(err) =
+                    application::meta_service::collect_if_enabled(&state.pool, &state.gameinfo)
+                        .await
+            {
+                log::warn!("meta builds not collected: {err}");
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+        }
+    });
 }
 
 /// Event telling the interface that game data was just stored (purse, equipment, banks).
@@ -156,6 +189,7 @@ fn init_state(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error>> 
         catalog: CatalogDownloader::new(&user_agent)?,
         render: RenderClient::new(&user_agent)?,
         gameinfo: GameinfoClient::new(&user_agent)?,
+        metabattle: MetabattleClient::new(&user_agent)?,
         capture: std::sync::Arc::new(CaptureRuntime::new()),
         icons: IconCache::new(icon_dir),
     })
@@ -177,6 +211,7 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .register_asynchronous_uri_scheme_protocol(ICON_SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let (item, quality) = icon_request(request.uri());
@@ -213,7 +248,13 @@ pub fn run() {
                             let _ = capture.start(Some(sink));
                         });
                     }
+                    schedule_auto_backups(
+                        state.pool.clone(),
+                        application::auto_backup::folder(&state.paths.data_dir),
+                        app.package_info().version.to_string(),
+                    );
                     app.manage(state);
+                    schedule_meta_collection(app.handle().clone());
                     Ok(())
                 }
                 Err(err) => {
@@ -279,6 +320,24 @@ pub fn run() {
             commands::capture::get_capture_status,
             commands::character::get_character_overview,
             commands::game::get_game_overview,
+            commands::game::list_game_sessions,
+            commands::crafting::get_crafting,
+            commands::crafting::get_cached_prices_many,
+            commands::crafting::refresh_prices_for,
+            commands::islands::list_islands,
+            commands::islands::create_island,
+            commands::islands::update_island,
+            commands::islands::delete_island,
+            commands::islands::add_harvest,
+            commands::islands::delete_harvest,
+            commands::system::list_auto_backups,
+            commands::meta::get_meta_pvp,
+            commands::meta::get_meta_build_detail,
+            commands::meta::collect_meta_pvp,
+            commands::meta::set_meta_auto_collect,
+            commands::meta::get_meta_guides,
+            commands::meta::refresh_meta_guides,
+            commands::system::restore_auto_backup,
             commands::character::sync_character,
             commands::character::search_game_characters,
             commands::character::detect_local_characters,

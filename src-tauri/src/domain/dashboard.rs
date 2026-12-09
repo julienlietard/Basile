@@ -5,7 +5,35 @@ use serde::{Deserialize, Serialize};
 use crate::error::{AppError, AppResult};
 
 /// Known widget keys. Adding a widget = new migration inserting its row + UI component.
-pub const WIDGET_KEYS: [&str; 4] = ["profile", "goals", "shortcuts", "data_sources"];
+pub const WIDGET_KEYS: [&str; 5] = ["profile", "session", "goals", "shortcuts", "data_sources"];
+
+#[cfg(test)]
+mod layout_tests {
+    use super::*;
+
+    #[test]
+    fn an_older_layout_gets_the_new_widgets_and_passes() {
+        let old: Vec<WidgetLayoutEntry> = ["profile", "goals", "shortcuts", "data_sources"]
+            .into_iter()
+            .map(|k| WidgetLayoutEntry { key: k.into(), enabled: k != "goals" })
+            .collect();
+        assert!(validate_layout(&old).is_err(), "strict check alone refuses it");
+        let full = complete_layout(old);
+        assert!(validate_layout(&full).is_ok());
+        assert_eq!(full.last().map(|e| (e.key.as_str(), e.enabled)), Some(("session", true)));
+        assert!(!full[1].enabled, "existing choices kept");
+    }
+}
+
+/// A layout from an older backup lacks the widgets added since: they are appended, shown.
+pub fn complete_layout(mut entries: Vec<WidgetLayoutEntry>) -> Vec<WidgetLayoutEntry> {
+    for key in WIDGET_KEYS {
+        if !entries.iter().any(|e| e.key == key) {
+            entries.push(WidgetLayoutEntry { key: key.to_owned(), enabled: true });
+        }
+    }
+    entries
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

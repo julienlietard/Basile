@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogItem, MarketPrice } from "@/core/contracts";
 import { formatAge, freshnessOf, shouldAutoRefresh } from "./freshness";
-import { bestSell, cheapestBuy, itemName, lastRetrieved, rowsForQuality, tierLabel } from "./items";
+import {
+  ALL_QUALITIES,
+  bestSell,
+  cheapestBuy,
+  itemName,
+  lastRetrieved,
+  rowsForQuality,
+  tierLabel,
+} from "./items";
 
 const item: CatalogItem = {
   itemId: "T4_BAG@1",
@@ -67,6 +75,28 @@ describe("price rows", () => {
   it("finds the cheapest buy outside the Black Market and the best sell", () => {
     expect(cheapestBuy(rows)?.location).toBe("lymhurst");
     expect(bestSell(rows)?.location).toBe("black_market");
+  });
+
+  it("with every quality, keeps the best offers of each city and names their quality", () => {
+    const mixed = [
+      price({ location: "caerleon", quality: 1, sellPriceMin: 5000, buyPriceMax: 3000 }),
+      price({ location: "caerleon", quality: 3, sellPriceMin: 4200, buyPriceMax: 3900 }),
+      price({ location: "caerleon", quality: 4, sellPriceMin: null, buyPriceMax: 4100 }),
+    ];
+    const caerleon = rowsForQuality(mixed, ALL_QUALITIES).find((r) => r.location === "caerleon");
+    expect(caerleon?.price?.sellPriceMin).toBe(4200);
+    expect(caerleon?.sellQuality).toBe(3);
+    expect(caerleon?.price?.buyPriceMax).toBe(4100);
+    expect(caerleon?.buyQuality).toBe(4);
+    const nowhere = rowsForQuality(mixed, ALL_QUALITIES).find((r) => r.location === "lymhurst");
+    expect(nowhere).toEqual({
+      location: "lymhurst",
+      price: null,
+      sellQuality: null,
+      buyQuality: null,
+    });
+    // One quality: its own line, labelled with that quality.
+    expect(rowsForQuality(mixed, 3).find((r) => r.location === "caerleon")?.buyQuality).toBe(3);
   });
 
   it("returns null when nothing is known", () => {

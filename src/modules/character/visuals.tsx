@@ -158,7 +158,13 @@ export function WornGear({ equipment, cell = 46 }: { equipment: EquipmentView; c
               ? itemName(worn.item, i18n.language)
               : t("character.visual.unknownItem")
             : t("builds.emptySlot");
-          const label = t("character.visual.gearSlot", { slot: slotName, item: name });
+          const label = worn?.value
+            ? t("character.visual.gearSlotValue", {
+                slot: slotName,
+                item: name,
+                value: formatNumber(worn.value, i18n.language) ?? "",
+              })
+            : t("character.visual.gearSlot", { slot: slotName, item: name });
           return (
             <li
               key={slot}
@@ -170,7 +176,9 @@ export function WornGear({ equipment, cell = 46 }: { equipment: EquipmentView; c
               )}
             >
               <span className="sr-only">{label}</span>
-              {worn?.item && <ItemIcon itemId={worn.item.itemId} size={cell - 4} />}
+              {worn?.item && (
+                <ItemIcon itemId={worn.item.itemId} quality={worn.quality ?? 1} size={cell - 4} />
+              )}
               {worn && !worn.item && (
                 <span aria-hidden className="text-[11px] text-fg-muted">
                   ?
@@ -184,6 +192,13 @@ export function WornGear({ equipment, cell = 46 }: { equipment: EquipmentView; c
         {t("character.visual.gearSeen", {
           age: formatAge(equipment.observedAt, i18n.language) ?? "",
         })}
+        {equipment.knownValue > 0 && (
+          <span className="mt-0.5 block text-fg-secondary">
+            {t("character.visual.gearValue", {
+              value: formatNumber(equipment.knownValue, i18n.language) ?? "",
+            })}
+          </span>
+        )}
       </figcaption>
     </figure>
   );

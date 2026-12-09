@@ -96,6 +96,51 @@ pub async fn refresh_prices_many<S: MarketSource>(
     Ok(())
 }
 
+/// Most items one call may ask for (a recipe has a handful; the provider takes them in one go).
+pub const MAX_ITEMS_PER_CALL: usize = 40;
+
+/// Distinct, valid item ids from the interface, within the per-call limit.
+fn item_ids(raw: &[String]) -> AppResult<Vec<ItemId>> {
+    if raw.len() > MAX_ITEMS_PER_CALL {
+        return Err(crate::error::AppError::validation("itemIds", "too_many"));
+    }
+    let mut ids: Vec<ItemId> = Vec::new();
+    for value in raw {
+        let id = ItemId::parse(value)?;
+        if !ids.iter().any(|i| i.full == id.full) {
+            ids.push(id);
+        }
+    }
+    Ok(ids)
+}
+
+/// Cached prices of several items (same order, duplicates once).
+pub async fn cached_prices_many(
+    pool: &SqlitePool,
+    region: Region,
+    raw: &[String],
+) -> AppResult<Vec<ItemPrices>> {
+    let mut out = Vec::new();
+    for id in item_ids(raw)? {
+        out.push(cached_prices(pool, region, &id.full).await?);
+    }
+    Ok(out)
+}
+
+/// Refreshes several items with one provider request, then returns what is cached.
+pub async fn refresh_prices_for<S: MarketSource>(
+    pool: &SqlitePool,
+    source: &S,
+    region: Region,
+    raw: &[String],
+) -> AppResult<Vec<ItemPrices>> {
+    let ids = item_ids(raw)?;
+    if !ids.is_empty() {
+        refresh_prices_many(pool, source, region, &ids).await?;
+    }
+    cached_prices_many(pool, region, raw).await
+}
+
 fn window_start(time_scale: TimeScale) -> String {
     let days = match time_scale {
         TimeScale::Daily => 30,

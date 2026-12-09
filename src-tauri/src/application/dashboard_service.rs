@@ -49,11 +49,12 @@ mod tests {
             WidgetLayoutEntry { key: "profile".into(), enabled: false },
             WidgetLayoutEntry { key: "data_sources".into(), enabled: true },
             WidgetLayoutEntry { key: "shortcuts".into(), enabled: true },
+            WidgetLayoutEntry { key: "session".into(), enabled: true },
         ];
         save_layout(&pool, layout).await.unwrap();
         let w = widgets(&pool).await.unwrap();
         let keys: Vec<_> = w.iter().map(|w| w.key.as_str()).collect();
-        assert_eq!(keys, ["goals", "profile", "data_sources", "shortcuts"]);
+        assert_eq!(keys, ["goals", "profile", "data_sources", "shortcuts", "session"]);
         assert!(!w[1].enabled);
     }
 

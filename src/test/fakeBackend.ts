@@ -11,8 +11,14 @@ import type {
   BuildInput,
   CatalogItem,
   CharacterSnapshot,
+  AutoBackup,
   CharacterStats,
+  CraftingView,
+  HarvestInput,
+  IslandInput,
+  IslandView,
   GameOverview,
+  GameSession,
   DashboardWidget,
   DataSource,
   Goal,
@@ -22,6 +28,10 @@ import type {
   ItemPrices,
   ItemSearch,
   MarketPrice,
+  MetaBuildDetail,
+  MetaGuide,
+  MetaGuidesView,
+  MetaPvpView,
   NetWorthEntry,
   NetWorthInput,
   NewTrackInput,
@@ -45,6 +55,11 @@ export interface FakeState {
   catalogImportedAt: string | null;
   /** Prices returned by the next `refresh_prices` call, or an error payload to throw. */
   remotePrices: MarketPrice[] | { code: string; message: string; retryAfterSecs?: number };
+  /** Per item, for the calls that refresh several items at once. */
+  remotePricesByItem: Record<string, MarketPrice[]>;
+  /** Recipes by item id (the catalogue "has recipes" when this is not empty). */
+  crafting: Record<string, CraftingView>;
+  islands: IslandView[];
   prices: Record<string, ItemPrices>;
   history: Record<string, ItemHistory>;
   netWorth: NetWorthEntry[];
@@ -55,12 +70,24 @@ export interface FakeState {
   tracks: ProgressionTrack[];
   /** Names found in the game's local settings. */
   detected: string[];
+  /** Characters the capture saw playing without a profile, with when. */
+  seenInGame: Record<string, string>;
+  autoBackups: AutoBackup[];
+  /** Killboard statistics served as they are (a search keeps the builds whose key contains it). */
+  metaPvp: MetaPvpView;
+  metaDetail: MetaBuildDetail | null;
+  /** New kills the next collection reports. */
+  metaNewKills: number;
+  metaGuides: MetaGuidesView;
+  /** Guides the next refresh downloads. */
+  remoteGuides: MetaGuide[];
   /** What the official API returns for a character name, or an error payload to throw. */
   officialCharacters: Record<string, CharacterStats & { guildName?: string | null }>;
   officialError: { code: string; message: string } | null;
   snapshots: Record<string, CharacterSnapshot[]>;
   npcapAvailable: boolean;
   gameOverview: GameOverview | null;
+  gameSessions: GameSession[];
   calls: { cmd: string; args: unknown }[];
 }
 
@@ -119,9 +146,10 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
     settings: makeSettings(),
     widgets: [
       { key: "profile", position: 0, enabled: true },
-      { key: "goals", position: 1, enabled: true },
-      { key: "shortcuts", position: 2, enabled: true },
-      { key: "data_sources", position: 3, enabled: true },
+      { key: "session", position: 1, enabled: true },
+      { key: "goals", position: 2, enabled: true },
+      { key: "shortcuts", position: 3, enabled: true },
+      { key: "data_sources", position: 4, enabled: true },
     ],
     dataSources: [
       {
@@ -138,6 +166,9 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
     catalog: [],
     catalogImportedAt: null,
     remotePrices: [],
+    remotePricesByItem: {},
+    crafting: {},
+    islands: [],
     prices: {},
     history: {},
     netWorth: [],
@@ -145,11 +176,26 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
     remoteBuildPrices: {},
     tracks: [],
     detected: [],
+    seenInGame: {},
+    autoBackups: [],
+    metaPvp: {
+      builds: [],
+      killCount: 0,
+      oldestAt: null,
+      newestAt: null,
+      lastCollectedAt: null,
+      autoCollect: false,
+    },
+    metaDetail: null,
+    metaNewKills: 0,
+    metaGuides: { guides: [], fetchedAt: null },
+    remoteGuides: [],
     officialCharacters: {},
     officialError: null,
     snapshots: {},
     npcapAvailable: false,
     gameOverview: null,
+    gameSessions: [],
     calls: [],
     ...initial,
   };
@@ -232,8 +278,63 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
           return [...state.widgets];
         case "list_data_sources":
           return [...state.dataSources];
+        case "list_auto_backups":
+          return state.autoBackups;
+        case "get_meta_pvp": {
+          const query = args.query as { search: string | null };
+          const word = query.search?.toUpperCase();
+          return {
+            ...state.metaPvp,
+            builds: word
+              ? state.metaPvp.builds.filter((b) => b.key.includes(word))
+              : state.metaPvp.builds,
+          };
+        }
+        case "get_meta_build_detail":
+          return (
+            state.metaDetail ?? {
+              key: args.key,
+              sizes: [],
+              foods: [],
+              potions: [],
+              mounts: [],
+              sets: [],
+            }
+          );
+        case "collect_meta_pvp":
+          state.metaPvp = {
+            ...state.metaPvp,
+            killCount: state.metaPvp.killCount + state.metaNewKills,
+            lastCollectedAt: NOW,
+            autoCollect: true,
+          };
+          return { newKills: state.metaNewKills, killCount: state.metaPvp.killCount };
+        case "set_meta_auto_collect":
+          state.metaPvp = { ...state.metaPvp, autoCollect: args.enabled as boolean };
+          return null;
+        case "get_meta_guides":
+          return state.metaGuides;
+        case "refresh_meta_guides":
+          state.metaGuides = { guides: state.remoteGuides, fetchedAt: NOW };
+          return state.metaGuides;
+        case "restore_auto_backup": {
+          const b = state.autoBackups.find((x) => x.fileName === args.fileName);
+          if (!b) throw { code: "not_found", message: "backup not found" };
+          return {
+            profiles: state.profiles.length,
+            goals: 0,
+            netWorthEntries: 0,
+            builds: 0,
+            progressionTracks: 0,
+            islands: 0,
+          };
+        }
         case "detect_local_characters":
-          return state.detected.map((name) => ({
+          return [
+            ...Object.keys(state.seenInGame),
+            ...state.detected.filter((n) => !(n in state.seenInGame)),
+          ].map((name) => ({
+            seenInGameAt: state.seenInGame[name] ?? null,
             name,
             profileId:
               state.profiles.find((p) => p.characterName.toLowerCase() === name.toLowerCase())
@@ -273,6 +374,8 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
           );
           return characterOverview(state, profile.id);
         }
+        case "list_game_sessions":
+          return state.gameSessions;
         case "get_game_overview":
           return (
             state.gameOverview ?? {
@@ -280,6 +383,7 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
               character: null,
               equipment: null,
               banks: [],
+              guildBanks: [],
               bankValue: 0,
               bankUnknownItems: 0,
             }
@@ -365,6 +469,85 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
           state.prices[key] = result;
           return result;
         }
+        case "list_islands":
+          return state.islands.filter((i) => i.profileId === args.profileId);
+        case "create_island":
+        case "update_island": {
+          const input = args.input as IslandInput;
+          const existing = state.islands.find((i) => i.id === args.id);
+          const plots = input.plots.map((p, n) => ({
+            ...p,
+            id: p.id ?? `plot-${state.islands.length}-${n}-${Date.now()}`,
+            crop: state.catalog.find((c) => c.itemId === p.cropItemId) ?? null,
+          }));
+          const island: IslandView = {
+            id: existing?.id ?? `island-${state.islands.length + 1}`,
+            profileId: existing?.profileId ?? (args.profileId as string),
+            name: input.name.trim(),
+            kind: input.kind,
+            level: input.level,
+            notes: input.notes,
+            plots,
+            harvests: (existing?.harvests ?? []).map((h) =>
+              plots.some((p) => p.id === h.plotId) ? h : { ...h, plotId: null },
+            ),
+            createdAt: existing?.createdAt ?? NOW,
+            updatedAt: NOW,
+          };
+          state.islands = existing
+            ? state.islands.map((i) => (i.id === existing.id ? island : i))
+            : [...state.islands, island];
+          return island;
+        }
+        case "delete_island":
+          state.islands = state.islands.filter((i) => i.id !== args.id);
+          return null;
+        case "add_harvest": {
+          const input = args.input as HarvestInput;
+          const island = state.islands.find((i) => i.id === args.islandId);
+          if (!island) throw { code: "not_found", message: "island not found" };
+          island.harvests = [
+            {
+              id: `harvest-${island.harvests.length + 1}`,
+              islandId: island.id,
+              plotId: input.plotId,
+              harvestedOn: input.harvestedOn,
+              itemId: input.itemId,
+              quantity: input.quantity,
+              createdAt: NOW,
+              item: state.catalog.find((c) => c.itemId === input.itemId) ?? null,
+            },
+            ...island.harvests,
+          ];
+          return island;
+        }
+        case "delete_harvest":
+          for (const i of state.islands) i.harvests = i.harvests.filter((h) => h.id !== args.id);
+          return null;
+        case "get_crafting": {
+          const view = state.crafting[args.itemId as string];
+          if (!view) throw { code: "not_found", message: "item not found" };
+          return view;
+        }
+        case "get_cached_prices_many":
+          return (args.itemIds as string[]).map(
+            (itemId) =>
+              state.prices[`${String(args.region)}:${itemId}`] ?? {
+                itemId,
+                region: args.region as Region,
+                prices: [],
+              },
+          );
+        case "refresh_prices_for":
+          return (args.itemIds as string[]).map((itemId) => {
+            const result: ItemPrices = {
+              itemId,
+              region: args.region as Region,
+              prices: state.remotePricesByItem[itemId] ?? [],
+            };
+            state.prices[`${String(args.region)}:${itemId}`] = result;
+            return result;
+          });
         case "get_cached_history":
         case "refresh_history": {
           const key = `${String(args.region)}:${String(args.itemId)}:${String(args.quality)}`;
@@ -642,6 +825,8 @@ function catalogStatus(state: FakeState) {
   return {
     itemCount: state.catalog.length,
     equipmentCount: state.catalog.filter((i) => i.slot !== null).length,
+    indexedCount: state.catalog.filter((i) => i.gameIndex !== null).length,
+    recipeCount: Object.keys(state.crafting).length,
     importedAt: state.catalog.length > 0 ? state.catalogImportedAt : null,
     sourceUrl: "https://raw.githubusercontent.com/ao-data/ao-bin-dumps/master/formatted/items.json",
   };

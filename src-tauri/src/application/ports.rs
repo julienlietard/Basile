@@ -8,6 +8,7 @@ use crate::{
         character::{GameCharacter, GameCharacterHit},
         item::{CatalogData, ItemId},
         market::{HistorySeries, PriceObservation, TimeScale},
+        meta::{KillEvent, MetaGuide},
         profile::Region,
     },
     error::AppResult,
@@ -61,4 +62,18 @@ pub trait CatalogSource {
 
     /// Downloads and parses the full catalogue.
     async fn fetch(&self) -> AppResult<CatalogData>;
+}
+
+pub trait KillboardSource {
+    fn source_id(&self) -> &'static str;
+
+    /// One page of the most recent kills of a server (newest first), from `offset`.
+    async fn recent_kills(&self, region: Region, offset: i64) -> AppResult<Vec<KillEvent>>;
+}
+
+pub trait GuideSource {
+    fn source_id(&self) -> &'static str;
+
+    /// Every build guide, equipment by English item name.
+    async fn guides(&self) -> AppResult<Vec<MetaGuide>>;
 }

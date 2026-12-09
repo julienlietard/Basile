@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Columns2, Plus, Search, Swords } from "lucide-react";
+import { Columns2, Plus, Search, Shirt, Swords, Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import {
@@ -23,6 +23,7 @@ import { useBuilds } from "./api";
 import { BuildMenu, FavoriteButton } from "./BuildActions";
 import { CatalogGate } from "./CatalogGate";
 import { filterBuilds, slotOf } from "./logic";
+import { useWornBuild } from "./useWornBuild";
 
 function BuildRow({ build }: { build: Build }) {
   const { t, i18n } = useTranslation();
@@ -95,10 +96,26 @@ export function BuildsPage() {
     [all, text, content, groupSize, favoritesOnly],
   );
 
+  const worn = useWornBuild();
   const createButton = (
     <Button variant="primary" onClick={() => void navigate("/builds/new")}>
       <Plus />
       {t("builds.create")}
+    </Button>
+  );
+  // From the gear worn in game, unless it is already a saved build (then: where it is).
+  const fromGear = !worn.draft ? null : worn.savedAs ? (
+    <Link
+      to={`/builds/${worn.savedAs.id}`}
+      className="inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-[13px] text-fg-secondary hover:text-fg [&_svg]:size-4"
+    >
+      <Shirt aria-hidden />
+      {t("buildsFromGear.saved", { name: worn.savedAs.name })}
+    </Link>
+  ) : (
+    <Button onClick={() => void navigate("/builds/new?from=gear")}>
+      <Shirt />
+      {t("buildsFromGear.action")}
     </Button>
   );
 
@@ -109,6 +126,11 @@ export function BuildsPage() {
         subtitle={t("builds.subtitle")}
         actions={
           <>
+            {fromGear}
+            <Button onClick={() => void navigate("/meta")}>
+              <Trophy />
+              {t("meta.open")}
+            </Button>
             <Button disabled={all.length < 2} onClick={() => void navigate("/builds/compare")}>
               <Columns2 />
               {t("builds.compareAction")}

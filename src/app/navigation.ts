@@ -2,6 +2,7 @@ import {
   Calculator,
   Coins,
   Flag,
+  Hammer,
   LayoutDashboard,
   type LucideIcon,
   Map as MapIcon,
@@ -10,11 +11,13 @@ import {
   Sprout,
   Store,
   Swords,
+  Timer,
   TrendingUp,
+  Trophy,
   Users,
 } from "lucide-react";
 
-export type PlannedModuleKey = "island" | "world" | "activities";
+export type PlannedModuleKey = "world" | "activities";
 
 export interface NavItem {
   to: string;
@@ -27,7 +30,11 @@ export interface NavItem {
     | "nav.calculator"
     | "nav.netWorth"
     | "nav.builds"
+    | "nav.meta"
     | "nav.character"
+    | "nav.sessions"
+    | "nav.crafting"
+    | "nav.island"
     | `nav.${PlannedModuleKey}`;
   icon: LucideIcon;
 }
@@ -41,16 +48,19 @@ export const adventureNav: NavItem[] = [
 export const economyNav: NavItem[] = [
   { to: "/market", labelKey: "nav.market", icon: Store },
   { to: "/calculator", labelKey: "nav.calculator", icon: Calculator },
+  { to: "/crafting", labelKey: "nav.crafting", icon: Hammer },
+  { to: "/island", labelKey: "nav.island", icon: Sprout },
   { to: "/net-worth", labelKey: "nav.netWorth", icon: Coins },
 ];
 
 export const characterNav: NavItem[] = [
   { to: "/builds", labelKey: "nav.builds", icon: Swords },
+  { to: "/meta", labelKey: "nav.meta", icon: Trophy },
   { to: "/progression", labelKey: "nav.character", icon: TrendingUp },
+  { to: "/sessions", labelKey: "nav.sessions", icon: Timer },
 ];
 
 export const plannedModules: { key: PlannedModuleKey; icon: LucideIcon }[] = [
-  { key: "island", icon: Sprout },
   { key: "world", icon: MapIcon },
   { key: "activities", icon: ScrollText },
 ];

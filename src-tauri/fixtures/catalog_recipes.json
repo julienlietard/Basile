@@ -1,0 +1,115 @@
+{
+  "items": {
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "simpleitem": [
+      { "@uniquename": "T4_WOOD", "@tier": "4", "@itemvalue": "8" },
+      { "@uniquename": "T3_PLANKS", "@tier": "3", "@itemvalue": "8" },
+      { "@uniquename": "T4_CLOTH", "@tier": "4", "@itemvalue": "16" },
+      { "@uniquename": "T4_LEATHER", "@tier": "4", "@itemvalue": "16" },
+      {
+        "@uniquename": "T4_PLANKS",
+        "@tier": "4",
+        "@itemvalue": "16",
+        "craftingrequirements": [
+          {
+            "@silver": "0",
+            "@craftingfocus": "54",
+            "@amountcrafted": "1",
+            "craftresource": [
+              { "@uniquename": "T4_WOOD", "@count": "2", "@enchantmentlevel": "0" },
+              { "@uniquename": "T3_PLANKS", "@count": "1", "@enchantmentlevel": "0" }
+            ]
+          },
+          {
+            "@silver": "0",
+            "@craftingfocus": "54",
+            "craftresource": [
+              { "@uniquename": "T4_WOOD", "@count": "1", "@enchantmentlevel": "0" },
+              { "@uniquename": "T1_FACTION_FOREST_TOKEN_1", "@count": "1" },
+              { "@uniquename": "T3_PLANKS", "@count": "1", "@enchantmentlevel": "0" }
+            ]
+          }
+        ]
+      },
+      {
+        "@uniquename": "T4_PLANKS_LEVEL1",
+        "@tier": "4",
+        "@enchantmentlevel": "1",
+        "craftingrequirements": {
+          "@craftingfocus": "94",
+          "craftresource": [
+            { "@uniquename": "T4_WOOD_LEVEL1", "@enchantmentlevel": "1", "@count": "2" },
+            { "@uniquename": "T3_PLANKS", "@count": "1", "@enchantmentlevel": "0" }
+          ]
+        }
+      }
+    ],
+    "equipmentitem": {
+      "@uniquename": "T4_BAG",
+      "@slottype": "bag",
+      "craftingrequirements": {
+        "@silver": "0",
+        "@craftingfocus": "858",
+        "craftresource": [
+          { "@uniquename": "T4_CLOTH", "@count": "8" },
+          { "@uniquename": "T4_LEATHER", "@count": "8" }
+        ]
+      },
+      "enchantments": {
+        "enchantment": [
+          {
+            "@enchantmentlevel": "1",
+            "craftingrequirements": {
+              "@craftingfocus": "1501",
+              "craftresource": [
+                { "@uniquename": "T4_CLOTH_LEVEL1", "@enchantmentlevel": "1", "@count": "8" },
+                { "@uniquename": "T4_LEATHER_LEVEL1", "@enchantmentlevel": "1", "@count": "8" }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "weapon": [
+      {
+        "@uniquename": "T4_2H_CROSSBOWLARGE_MORGANA",
+        "craftingrequirements": [
+          {
+            "@swaptransaction": "true",
+            "@craftingfocus": "1715",
+            "craftresource": [
+              { "@uniquename": "T4_PLANKS", "@count": "20" },
+              { "@uniquename": "T4_ARTEFACT_2H_CROSSBOWLARGE_MORGANA", "@count": "1", "@maxreturnamount": "0" }
+            ]
+          },
+          {
+            "@craftingfocus": "1715",
+            "craftresource": [
+              { "@uniquename": "T4_PLANKS", "@count": "20" },
+              { "@uniquename": "T4_ARTEFACT_2H_CROSSBOWLARGE_MORGANA", "@count": "1", "@maxreturnamount": "0" }
+            ]
+          }
+        ]
+      },
+      {
+        "@uniquename": "T4_MAIN_SWORD_KEEPER",
+        "craftingrequirements": {
+          "currency": { "@uniquename": "FACTION_TOKEN", "@amount": "10" },
+          "craftresource": { "@uniquename": "T4_METALBAR", "@count": "16" }
+        }
+      }
+    ],
+    "consumableitem": {
+      "@uniquename": "T4_POTION_HEAL",
+      "craftingrequirements": {
+        "@silver": "0",
+        "@amountcrafted": "5",
+        "@craftingfocus": "210",
+        "craftresource": [
+          { "@uniquename": "T4_BURDOCK", "@count": "24" },
+          { "@uniquename": "T3_EGG", "@count": "6" }
+        ]
+      }
+    }
+  }
+}

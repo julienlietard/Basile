@@ -1,0 +1,62 @@
+{
+  "batchcomplete": true,
+  "continue": { "geicontinue": "0|7710", "continue": "geicontinue||" },
+  "query": {
+    "pages": [
+      {
+        "pageid": 7683,
+        "ns": 0,
+        "title": "Battleaxe Dungeon PvE Build",
+        "fullurl": "https://metabattle.com/albion/Battleaxe_Dungeon_PvE_Build",
+        "categories": [
+          { "ns": 14, "title": "Category:Axe builds" },
+          { "ns": 14, "title": "Category:Dungeon builds" },
+          { "ns": 14, "title": "Category:Melee DPS builds" },
+          { "ns": 14, "title": "Category:Solo Dungeon builds" }
+        ],
+        "revisions": [
+          {
+            "timestamp": "2025-07-14T10:00:00Z",
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "content": "{{Build\n| weapon type = Axe\n| mode = Dungeon\n| focus = Melee DPS\n}}\n==Equipment==\n{{Build equipment\n| main hand weapon = Elder's Battleaxe\n| main hand weapon skills = Rending Strike, Bloodthirst\n| head = Elder's Soldier Helmet\n| armor = Elder's Mercenary Jacket\n| shoes = Elder's Soldier Boots\n| cape = Elder's Bridgewatch Cape\n| potion = Major Healing Potion\n| food = Pork Omelette\n}}\n==Usage==\nText."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "pageid": 7720,
+        "ns": 0,
+        "title": "1H Arcane Staff Solo PvP Build",
+        "categories": [
+          { "ns": 14, "title": "Category:Arcane Staff builds" },
+          { "ns": 14, "title": "Category:Mist builds" },
+          { "ns": 14, "title": "Category:Open World builds" },
+          { "ns": 14, "title": "Category:Range DPS builds" },
+          { "ns": 14, "title": "Category:Solo Mist builds" }
+        ],
+        "revisions": [
+          {
+            "timestamp": "2025-04-01T23:16:09Z",
+            "slots": {
+              "main": {
+                "content": "{{Build\n| mode = Open World\n}}\n{{Build equipment\n| main hand weapon = Elder's Arcane Staff\n| off hand weapon = Elder's Muisak\n| head = Elder's Hunter Hood\n}}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "pageid": 7001,
+        "ns": 0,
+        "title": "Empty Build",
+        "categories": [],
+        "revisions": [
+          { "timestamp": "2024-05-01T00:00:00Z", "slots": { "main": { "content": "{{Build\n| mode = x\n}}" } } }
+        ]
+      }
+    ]
+  }
+}

@@ -7,6 +7,7 @@ import type {
   BuildSlotInput,
   CatalogItem,
   EquipmentSlot,
+  EquipmentView,
   GroupSize,
 } from "@/core/contracts";
 import { EQUIPMENT_SLOTS } from "@/core/contracts";
@@ -181,4 +182,38 @@ export function itemPowerDelta(a: BuildSlot | null, b: BuildSlot | null): number
 export function completeTotal(cost: BuildCost | undefined): number | null {
   if (!cost || cost.missing > 0 || cost.lines.length === 0) return null;
   return cost.knownTotal;
+}
+
+/**
+ * Build slots from the gear worn in game. Items the catalogue does not know are left out
+ * (they could not be priced or shown); an unknown quality reads as normal.
+ */
+export function draftFromEquipment(equipment: EquipmentView): DraftSlots {
+  const out: DraftSlots = {};
+  for (const worn of equipment.items) {
+    if (!worn.item) continue;
+    out[worn.slot] = {
+      slot: worn.slot,
+      itemId: worn.item.itemId,
+      quality: worn.quality ?? 1,
+      item: worn.item,
+    };
+  }
+  return out;
+}
+
+/**
+ * Whether a saved build is the gear worn: same item in every slot (empty where empty), and the
+ * same quality wherever the game said which.
+ */
+export function wearsBuild(build: Build, equipment: EquipmentView): boolean {
+  const worn = new Map(equipment.items.filter((w) => w.item).map((w) => [w.slot, w]));
+  return EQUIPMENT_SLOTS.every((slot) => {
+    const saved = build.slots.find((s) => s.slot === slot);
+    const now = worn.get(slot);
+    if (!saved || !now?.item) return !saved && !now?.item;
+    return (
+      saved.itemId === now.item.itemId && (now.quality === null || saved.quality === now.quality)
+    );
+  });
 }

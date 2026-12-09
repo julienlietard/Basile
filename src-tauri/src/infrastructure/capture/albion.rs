@@ -11,7 +11,11 @@ pub mod codes {
     pub const JOIN_OPERATION: i64 = 2;
     pub const NEW_EQUIPMENT_ITEM: i64 = 30;
     pub const NEW_SIMPLE_ITEM: i64 = 32;
+    pub const INVENTORY_PUT_ITEM: i64 = 26;
     pub const UPDATE_MONEY: i64 = 81;
+    pub const UPDATE_FAME: i64 = 82;
+    pub const GRABBED_LOOT: i64 = 278;
+    pub const GUILD_VAULT_INFO: i64 = 412;
     pub const CHARACTER_EQUIPMENT_CHANGED: i64 = 90;
     pub const ATTACH_ITEM_CONTAINER: i64 = 99;
     pub const BANK_VAULT_INFO: i64 = 413;
@@ -28,7 +32,17 @@ pub enum GameEvent {
         gold: Option<i64>,
         fame: Option<i64>,
         vitals: Option<Vitals>,
+        /// Objects worn, in the game's slot order (param 52): their descriptions carry values.
+        worn_objects: Vec<i64>,
+        /// The player's bag (param 54): items entering it are picked up or moved.
+        bag_id: Option<Vec<u8>>,
     },
+    /// The player's total fame after a gain (raw, ×10 000).
+    Fame { object_id: i64, total: i64 },
+    /// Someone picked up silver (raw, ×10 000) from a body or chest.
+    SilverLooted { looter: String, amount: i64 },
+    /// An item object was put in a container (picked up, moved or restocked).
+    InventoryPut { object_id: i64, container_id: Vec<u8> },
     /// A character's equipped items changed: in-game item numbers in the game's slot order
     /// (main hand, off hand, head, armour, shoes, bag, cape, mount, potion, food), 0 = empty.
     Equipment { object_id: i64, items: Vec<i64> },
@@ -43,8 +57,15 @@ pub enum GameEvent {
         /// Game's estimated market value of one unit, raw (×10 000); absent for untradables.
         unit_value: Option<i64>,
     },
-    /// A bank was opened: where it is and its tabs (container ids, names).
-    BankVault { building: i64, zone_id: String, tab_ids: Vec<Vec<u8>>, tab_names: Vec<String> },
+    /// A bank (or the guild bank) was opened: where it is and its tabs (container ids, names).
+    BankVault {
+        building: i64,
+        zone_id: String,
+        tab_ids: Vec<Vec<u8>>,
+        tab_names: Vec<String>,
+        /// Guild bank: same message shape (reference), not verified in game yet.
+        guild: bool,
+    },
     /// A container's content: the item object in each slot (0 = empty slot). It carries two
     /// ids: the container (param 1) and its private container (param 2); a bank tab is named
     /// by the private one (verified in game on 2026-12-09).
@@ -100,12 +121,28 @@ pub fn game_event(message: &Message) -> Option<GameEvent> {
                 gold: int(params, 34),
                 fame: int(params, 35),
                 vitals: vitals(params),
+                worn_objects: params.get(&52).and_then(Value::as_i64_list).unwrap_or_default(),
+                bag_id: bytes(params, 54).filter(|b| b.len() == 16).map(<[u8]>::to_vec),
             })
         }
         Message::Event { params, .. } => match int(params, 252)? {
             codes::CHARACTER_EQUIPMENT_CHANGED => Some(GameEvent::Equipment {
                 object_id: int(params, 0)?,
                 items: params.get(&2)?.as_i64_list()?,
+            }),
+            codes::UPDATE_FAME => {
+                Some(GameEvent::Fame { object_id: int(params, 0)?, total: int(params, 1)? })
+            }
+            // Silver form only (param 3 = true); picked-up items are seen entering the bag.
+            codes::GRABBED_LOOT if params.get(&3) == Some(&Value::Bool(true)) => {
+                Some(GameEvent::SilverLooted {
+                    looter: params.get(&2)?.as_str()?.to_owned(),
+                    amount: int(params, 5)?,
+                })
+            }
+            codes::INVENTORY_PUT_ITEM => Some(GameEvent::InventoryPut {
+                object_id: int(params, 0)?,
+                container_id: bytes(params, 2)?.to_vec(),
             }),
             codes::UPDATE_MONEY => {
                 Some(GameEvent::Money { silver: int(params, 1)?, gold: int(params, 2) })
@@ -121,7 +158,7 @@ pub fn game_event(message: &Message) -> Option<GameEvent> {
                     .filter(|q| (1..=5).contains(q)),
                 unit_value: int(params, 4).filter(|v| *v > 0),
             }),
-            codes::BANK_VAULT_INFO => {
+            code @ (codes::BANK_VAULT_INFO | codes::GUILD_VAULT_INFO) => {
                 // "<guid>@<zone>": the zone number names the bank (e.g. 3007 = Bank of Martlock).
                 let location = params.get(&1)?.as_str()?;
                 let zone_id = location.rsplit_once('@').map_or(location, |(_, z)| z).to_owned();
@@ -132,6 +169,7 @@ pub fn game_event(message: &Message) -> Option<GameEvent> {
                         .map(|b| b.as_chunks::<16>().0.iter().map(|c| c.to_vec()).collect())
                         .unwrap_or_default(),
                     tab_names: strings(params, 3),
+                    guild: code == codes::GUILD_VAULT_INFO,
                 })
             }
             codes::ATTACH_ITEM_CONTAINER => Some(GameEvent::Container {
@@ -157,7 +195,7 @@ pub fn explain_unread_bank(message: &Message, understood: bool) {
         return;
     }
     let Message::Event { params, .. } = message else { return };
-    if int(params, 252) != Some(codes::BANK_VAULT_INFO) {
+    if !matches!(int(params, 252), Some(codes::BANK_VAULT_INFO | codes::GUILD_VAULT_INFO)) {
         return;
     }
     let mut shape: Vec<String> = params
@@ -209,6 +247,8 @@ mod tests {
                 (33, Value::Long(85_082_648_241)),
                 (34, Value::Int(500_000)),
                 (35, Value::Long(414_695_989_311)),
+                (52, Value::Array([356, 0, 357].map(Value::Int).to_vec())),
+                (54, Value::Bytes(vec![0x32; 16])),
                 (253, Value::Short(2)),
             ]),
         };
@@ -226,6 +266,8 @@ mod tests {
                     energy: 120,
                     energy_max: 120
                 }),
+                worn_objects: vec![356, 0, 357],
+                bag_id: Some(vec![0x32; 16]),
             })
         );
 
@@ -308,7 +350,7 @@ mod tests {
                 (252, Value::Short(413)),
             ]),
         };
-        let Some(GameEvent::BankVault { building, zone_id, tab_ids, tab_names }) =
+        let Some(GameEvent::BankVault { building, zone_id, tab_ids, tab_names, guild: false }) =
             game_event(&vault)
         else {
             panic!()
@@ -331,6 +373,57 @@ mod tests {
             Some(GameEvent::Container { owner: 82, ref slots, ref container_ids })
                 if slots == &[297_627, 0, 297_678] && container_ids == &[vec![2u8; 16], vec![7u8; 16]]
         ));
+    }
+
+    #[test]
+    fn reads_fame_silver_picked_up_pick_ups_and_guild_banks_as_seen_in_game() {
+        let event = |list: Vec<(u8, Value)>| Message::Event { code: 1, params: params(list) };
+        let fame = event(vec![
+            (0, Value::Int(51_660)),
+            (1, Value::Long(414_729_662_811)),
+            (2, Value::Int(5_224_500)),
+            (252, Value::Short(82)),
+        ]);
+        assert_eq!(
+            game_event(&fame),
+            Some(GameEvent::Fame { object_id: 51_660, total: 414_729_662_811 })
+        );
+        let silver = event(vec![
+            (0, Value::Int(51_660)),
+            (2, Value::Str("Basilus".into())),
+            (3, Value::Bool(true)),
+            (5, Value::Int(1_918_350)),
+            (252, Value::Short(278)),
+        ]);
+        assert_eq!(
+            game_event(&silver),
+            Some(GameEvent::SilverLooted { looter: "Basilus".into(), amount: 1_918_350 })
+        );
+        // The item form of the same message is left aside (pick-ups are seen in the bag).
+        let item_loot = event(vec![
+            (1, Value::Str("Body".into())),
+            (2, Value::Str("Basilus".into())),
+            (4, Value::Int(1841)),
+            (252, Value::Short(278)),
+        ]);
+        assert_eq!(game_event(&item_loot), None);
+        let put = event(vec![
+            (0, Value::Int(51_818)),
+            (2, Value::Bytes(vec![0x32; 16])),
+            (252, Value::Short(26)),
+        ]);
+        assert_eq!(
+            game_event(&put),
+            Some(GameEvent::InventoryPut { object_id: 51_818, container_id: vec![0x32; 16] })
+        );
+        let guild = event(vec![
+            (0, Value::Int(90)),
+            (1, Value::Str("guid@3007".into())),
+            (2, Value::Bytes(vec![4; 16])),
+            (3, Value::Array(vec![Value::Str("Guild".into())])),
+            (252, Value::Short(412)),
+        ]);
+        assert!(matches!(game_event(&guild), Some(GameEvent::BankVault { guild: true, .. })));
     }
 
     #[test]

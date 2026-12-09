@@ -6,13 +6,23 @@ import { useErrorMessage } from "@/components/feedback/useErrorMessage";
 import { toast } from "@/core/stores/toast";
 import { useCatalogStatus, useImportCatalog } from "@/modules/market/api";
 
-/** Explains why the catalogue is needed and downloads it. Renders nothing once it is ready. */
-export function CatalogGate({ className }: { className?: string }) {
+/**
+ * Explains why the catalogue is needed and downloads it. Renders nothing once it has what the
+ * screen needs: equipment slots (builds) or recipes (crafting).
+ */
+export function CatalogGate({
+  className,
+  need = "equipment",
+}: {
+  className?: string;
+  need?: "equipment" | "recipes";
+}) {
   const { t } = useTranslation();
   const status = useCatalogStatus();
   const importCatalog = useImportCatalog();
   const errorMessage = useErrorMessage();
-  if (!status.data || status.data.equipmentCount > 0) return null;
+  const ready = need === "recipes" ? status.data?.recipeCount : status.data?.equipmentCount;
+  if (!status.data || (ready ?? 0) > 0) return null;
   const outdated = status.data.itemCount > 0;
   return (
     <EmptyState

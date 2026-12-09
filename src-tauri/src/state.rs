@@ -7,7 +7,7 @@ use crate::{
     infrastructure::capture::runtime::{CaptureRuntime, MessageSink},
     infrastructure::integrations::{
         aodp::AodpClient, catalog::CatalogDownloader, gameinfo::GameinfoClient,
-        render::RenderClient,
+        metabattle::MetabattleClient, render::RenderClient,
     },
 };
 
@@ -29,6 +29,8 @@ pub struct AppState {
     pub render: RenderClient,
     /// Official public character data.
     pub gameinfo: GameinfoClient,
+    /// Community build guides (MetaBattle wiki).
+    pub metabattle: MetabattleClient,
     /// Passive observation of the game's traffic (opt-in setting).
     pub capture: Arc<CaptureRuntime>,
     /// Receives decoded game messages: purse and banks are stored for the matching profile.

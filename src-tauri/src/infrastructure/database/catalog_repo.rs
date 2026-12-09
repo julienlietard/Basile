@@ -219,6 +219,38 @@ pub async fn search(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
+/// Equipment and consumables by lower-case English name (the names guides use), lowest
+/// enchantment first.
+pub async fn by_english_name(
+    conn: &mut SqliteConnection,
+) -> AppResult<HashMap<String, CatalogItem>> {
+    let rows: Vec<ItemRow> = sqlx::query_as(concat!(
+        "SELECT ",
+        item_columns!(),
+        " FROM catalog_items WHERE name_en IS NOT NULL ORDER BY enchantment DESC"
+    ))
+    .fetch_all(conn)
+    .await?;
+    let mut out = HashMap::with_capacity(rows.len());
+    for row in rows {
+        let item: CatalogItem = row.into();
+        if let Some(name) = item.name_en.as_deref() {
+            out.insert(name.trim().to_lowercase(), item);
+        }
+    }
+    Ok(out)
+}
+
+/// Base ids (`T4_MAIN_SWORD`) of the items whose folded names or id contain one word.
+pub async fn base_ids_matching(conn: &mut SqliteConnection, word: &str) -> AppResult<Vec<String>> {
+    Ok(sqlx::query_scalar(
+        "SELECT DISTINCT base_id FROM catalog_items WHERE search_text LIKE ? ESCAPE '\\'",
+    )
+    .bind(like_pattern(&fold_for_search(word)))
+    .fetch_all(conn)
+    .await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

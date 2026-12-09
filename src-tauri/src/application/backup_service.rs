@@ -10,8 +10,9 @@ use crate::{
     domain::{
         backup::{BACKUP_FORMAT, BACKUP_VERSION, Backup, BackupSummary},
         build::{Build, BuildInput, BuildSlotInput},
-        dashboard::{WidgetLayoutEntry, validate_layout},
+        dashboard::{WidgetLayoutEntry, complete_layout, validate_layout},
         goal::{Goal, GoalInput},
+        island::{Harvest, HarvestInput, Island, IslandInput, PlotInput},
         net_worth::{NetWorthEntry, NetWorthInput},
         profile::{Profile, ProfileInput},
         progression::{EntryInput, ProgressionTrack, TrackInput},
@@ -21,7 +22,8 @@ use crate::{
     error::{AppError, AppResult},
     infrastructure::database::{
         build_repo::{self, NewBuild},
-        dashboard_repo, goal_repo, net_worth_repo, profile_repo, progression_repo, settings_repo,
+        dashboard_repo, goal_repo, island_repo, net_worth_repo, profile_repo, progression_repo,
+        settings_repo,
     },
 };
 
@@ -47,6 +49,8 @@ pub async fn build(pool: &SqlitePool, app_version: &str) -> AppResult<Backup> {
             })
             .collect(),
         progression: progression_repo::list_all(&mut conn).await?,
+        islands: island_repo::list_all(&mut conn).await?,
+        island_harvests: island_repo::all_harvests(&mut conn).await?,
     })
 }
 
@@ -74,11 +78,13 @@ pub async fn import_from_file(pool: &SqlitePool, path: &Path) -> AppResult<Backu
 
 pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSummary> {
     backup.check()?;
-    let layout: Vec<WidgetLayoutEntry> = backup
-        .dashboard_widgets
-        .iter()
-        .map(|w| WidgetLayoutEntry { key: w.key.clone(), enabled: w.enabled })
-        .collect();
+    let layout = complete_layout(
+        backup
+            .dashboard_widgets
+            .iter()
+            .map(|w| WidgetLayoutEntry { key: w.key.clone(), enabled: w.enabled })
+            .collect(),
+    );
     validate_layout(&layout)
         .map_err(|_| AppError::InvalidBackup("invalid dashboard layout".into()))?;
 
@@ -92,8 +98,13 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
     let progression =
         backup.progression.iter().map(validated_track).collect::<AppResult<Vec<_>>>()?;
 
+    let islands = backup.islands.iter().map(validated_island).collect::<AppResult<Vec<_>>>()?;
+    let harvests =
+        backup.island_harvests.iter().map(validated_harvest).collect::<AppResult<Vec<_>>>()?;
+
     let now = now_utc();
     let mut tx = pool.begin().await?;
+    island_repo::delete_all(&mut tx).await?;
     build_repo::delete_all(&mut tx).await?;
     progression_repo::delete_all(&mut tx).await?;
     net_worth_repo::delete_all(&mut tx).await?;
@@ -130,6 +141,12 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
             progression_repo::insert_entry(&mut tx, entry).await?;
         }
     }
+    for island in &islands {
+        island_repo::save(&mut tx, island).await?;
+    }
+    for harvest in &harvests {
+        island_repo::insert_harvest(&mut tx, harvest).await?;
+    }
     if let Some(language) = backup.settings.language {
         settings_repo::set(&mut tx, keys::LANGUAGE, &language, &now).await?;
     }
@@ -157,6 +174,60 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
         net_worth_entries: net_worth.len(),
         builds: builds.len(),
         progression_tracks: progression.len(),
+        islands: islands.len(),
+    })
+}
+
+/// Islands are re-checked with the domain rules (plots keep their ids).
+fn validated_island(i: &Island) -> AppResult<Island> {
+    let input = IslandInput {
+        name: i.name.clone(),
+        kind: i.kind,
+        level: i.level,
+        notes: i.notes.clone(),
+        plots: i
+            .plots
+            .iter()
+            .map(|p| PlotInput {
+                id: Some(p.id.clone()),
+                building: p.building,
+                crop_item_id: p.crop_item_id.clone(),
+                planted_on: p.planted_on.clone(),
+                notes: p.notes.clone(),
+            })
+            .collect(),
+    };
+    let valid = input
+        .validated(String::new)
+        .map_err(|e| AppError::InvalidBackup(format!("island: {e}")))?;
+    if valid.plots.iter().any(|p| p.id.is_empty()) {
+        return Err(AppError::InvalidBackup("island plot without id".into()));
+    }
+    Ok(Island {
+        name: valid.name,
+        kind: valid.kind,
+        level: valid.level,
+        notes: valid.notes,
+        plots: valid.plots,
+        ..i.clone()
+    })
+}
+
+fn validated_harvest(h: &Harvest) -> AppResult<Harvest> {
+    let valid = HarvestInput {
+        harvested_on: h.harvested_on.clone(),
+        plot_id: h.plot_id.clone(),
+        item_id: h.item_id.clone(),
+        quantity: h.quantity,
+    }
+    .validated()
+    .map_err(|e| AppError::InvalidBackup(format!("harvest: {e}")))?;
+    Ok(Harvest {
+        harvested_on: valid.harvested_on,
+        plot_id: valid.plot_id,
+        item_id: valid.item_id,
+        quantity: valid.quantity,
+        ..h.clone()
     })
 }
 
@@ -366,6 +437,37 @@ mod tests {
         )
         .await
         .unwrap();
+        let island = crate::application::island_service::create(
+            &pool,
+            &p.id,
+            IslandInput {
+                name: "Île".into(),
+                kind: crate::domain::island::IslandKind::Personal,
+                level: Some(3),
+                notes: None,
+                plots: vec![PlotInput {
+                    id: None,
+                    building: crate::domain::island::Building::Farm,
+                    crop_item_id: Some("T4_FARM_CARROT_SEED".into()),
+                    planted_on: Some("2026-12-08".into()),
+                    notes: None,
+                }],
+            },
+        )
+        .await
+        .unwrap();
+        crate::application::island_service::add_harvest(
+            &pool,
+            &island.id,
+            HarvestInput {
+                harvested_on: "2026-12-09".into(),
+                plot_id: Some(island.plots[0].plot.id.clone()),
+                item_id: "T4_CARROT".into(),
+                quantity: 54,
+            },
+        )
+        .await
+        .unwrap();
         pool
     }
 
@@ -384,7 +486,8 @@ mod tests {
                 goals: 1,
                 net_worth_entries: 1,
                 builds: 1,
-                progression_tracks: 1
+                progression_tracks: 1,
+                islands: 1
             }
         );
 

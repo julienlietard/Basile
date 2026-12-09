@@ -6,19 +6,26 @@ use std::time::Duration;
 use reqwest::Client;
 use serde::Deserialize;
 
-use super::http::{self, Throttle};
+use super::{
+    http::{self, Throttle},
+    killboard,
+};
 use crate::{
-    application::ports::CharacterSource,
+    application::ports::{CharacterSource, KillboardSource},
     domain::{
         character::{CharacterStats, GameCharacter, GameCharacterHit, is_character_name},
+        meta::KillEvent,
         profile::Region,
     },
     error::{AppError, AppResult},
 };
 
 pub const GAMEINFO_SOURCE_ID: &str = "albion_gameinfo";
+pub const KILLBOARD_SOURCE_ID: &str = "albion_killboard";
 const TIMEOUT: Duration = Duration::from_secs(20);
 const MAX_BODY: usize = 2 * 1024 * 1024;
+/// One page of kills is about 1 MB once decompressed (60 KB on the wire).
+const MAX_EVENTS_BODY: usize = 16 * 1024 * 1024;
 /// Polite pace: the service publishes no limit; one call per second is plenty for a profile.
 const MIN_INTERVAL: Duration = Duration::from_secs(1);
 
@@ -225,6 +232,22 @@ impl CharacterSource for GameinfoClient {
     }
 }
 
+impl KillboardSource for GameinfoClient {
+    fn source_id(&self) -> &'static str {
+        KILLBOARD_SOURCE_ID
+    }
+
+    async fn recent_kills(&self, region: Region, offset: i64) -> AppResult<Vec<KillEvent>> {
+        if !(0..=killboard::MAX_OFFSET).contains(&offset) {
+            return Err(AppError::validation("offset", "out_of_range"));
+        }
+        let url = self.url(region, "/events");
+        let query = [("limit", killboard::PAGE_SIZE.to_string()), ("offset", offset.to_string())];
+        let response = http::get(&self.client, &self.throttle, &url, &query).await?;
+        killboard::parse_events(&http::read_bytes(response, MAX_EVENTS_BODY).await?)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -287,5 +310,17 @@ mod tests {
         let client = GameinfoClient::new("Basile-dev-check").unwrap();
         let hits = client.search(Region::Europe, "Arthur").await.unwrap();
         println!("{} hits", hits.len());
+    }
+
+    /// `cargo test live_killboard -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore = "calls the Internet"]
+    async fn live_killboard() {
+        let client = GameinfoClient::new("Basile-dev-check").unwrap();
+        let kills = client.recent_kills(Region::Europe, 0).await.unwrap();
+        let with_weapon = kills.iter().filter(|k| k.victim.signature().is_some()).count();
+        println!("{} kills, {with_weapon} victims with a weapon", kills.len());
+        println!("{:?}", kills.first().map(|k| (&k.occurred_at, k.participants, k.winners.len())));
+        assert!(!kills.is_empty());
     }
 }

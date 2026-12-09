@@ -9,13 +9,17 @@
 | ao-data/ao-bin-dumps (GitHub) | item catalogue (IDs, FR/EN names) | Active (downloaded on user request) | **No — community extraction of game files** |
 | Albion Online render service (Sandbox Interactive) | item icons (PNG) | Active (when an item is shown, then cached) | **Yes — official** |
 | Albion Online gameinfo API (Sandbox Interactive) | character: guild, alliance, lifetime fame | Active (automatic for the active profile, every 30 min at most) | **Yes — official** |
+| Albion Online killboard (gameinfo `/events`, Sandbox Interactive) | meta PvP build statistics | Active (on user request, then hourly while Basile is open; can be turned off) | **Yes — official** |
+| MetaBattle Albion wiki (MediaWiki API) | community build guides (PvE and PvP) | Active (downloaded on user request) | **No — community** |
 | Albion client settings on this PC (read-only) | names of the characters played here | Active (read when a screen needs it) | Local game files |
 | Passive capture of the game's network traffic | silver, inventory, banks, loot, reputation | **In progress**: capture and decoding ready, game events not yet mapped (needs Npcap) | Local, unofficial |
 | Official publisher data (other) | — | — | No official public market/catalogue API is used |
 
-Basile never contacts these services on its own in the background: the catalogue is downloaded
-when the user clicks "Télécharger le catalogue", prices/history when the user opens an item or
-clicks "Actualiser", an icon the first time an item is displayed. Nothing about the user (profile,
+Basile contacts these services on user request: the catalogue is downloaded when the user clicks
+"Télécharger le catalogue", prices/history when the user opens an item or clicks "Actualiser", an
+icon the first time an item is displayed, the build guides on "Mettre à jour les guides". Two
+automatic exceptions, both official: the active profile's character data (every
+30 min at most) and, once the user has collected it, the killboard (hourly while Basile is open, can be turned off). Nothing about the user (profile,
 character, net worth) is ever sent.
 
 ## Albion Online Data Project — verified 2026-12-08
@@ -88,8 +92,25 @@ character, net worth) is ever sent.
   vanity, other or crafting are left out (they share slot types with real gear). Lists with one
   element appear as a single object (XML conversion); the parser accepts both. Result on the live
   file: 11 406 catalogue entries, 8 011 with a slot (enchantment variants included).
+- **Recipes** (phase 4, verified 2026-12-09): from the same `items.json`, every
+  `craftingrequirements` (item and `enchantments/enchantment` levels): `craftresource`
+  (`@uniquename`, `@count`, `@enchantmentlevel`, `@maxreturnamount = 0` → never returned),
+  `@amountcrafted`, `@silver`, `@craftingfocus`. Ingredient ids follow the catalogue form
+  (`T4_PLANKS_LEVEL1@1`). Recipes asking for a currency, gold or a faction standing are shop
+  exchanges and left out; identical alternatives are merged. `@itemvalue` of resources gives the
+  base of the station fee. Live file: 12 897 recipes for 9 355 items.
 - **Not used**: `spells.json` (no display names) and `localization.json` (95 MB, served without
   compression) — so spells cannot be chosen in builds yet.
+
+## Crafting figures (community, not official)
+
+Shown as such in the simulator:
+- Resource return rate = 1 − 1 / (1 + production bonus). Bonus: royal city 18 %, +40 % in a city
+  specialised in that refining, +15 % in a city specialised in that crafted family, +59 % with focus.
+- Station usage fee = item value × 0.1125 × (station price per 100 nutrition) / 100.
+- Focus cost is the game's base value, before the player's specialisation reductions.
+- Islands: the game publishes no reliable crop or animal yields; Basile records actual harvests
+  and values them at the current best buy order (community prices) instead of estimating.
 
 ## Character data (official gameinfo API) — verified 2026-12-09
 
@@ -191,6 +212,40 @@ Requirements and limits:
   - the cache can be emptied in Paramètres → Diagnostic.
 - **Terms**: game artwork © Sandbox Interactive, displayed for information as the publisher
   intends with this service; never redistributed with the installer.
+
+## Meta builds: official killboard — verified 2026-12-09
+
+- **Endpoint**: `https://gameinfo-ams.albiononline.com/api/gameinfo/events?limit=51&offset=N`
+  (Americas `gameinfo`, Asia `gameinfo-sgp`). `limit` is at most 51 and `offset` at most 1 000
+  (`offset=2000` answers 400). About 1 MB per page, 60 KB gzipped; one page covers less than a
+  minute of kills. High offsets sometimes return older kills (days old): kills are de-duplicated
+  by `EventId`, so this only adds data.
+- **Read**: `EventId`, `TimeStamp`, `numberOfParticipants`, and the equipment (`Type` of each
+  slot) and `AverageItemPower` of the victim and of every participant (the killer when the list
+  is empty). **Not kept**: names, guilds, alliances, inventories.
+- **How Basile uses it** (`killboard.rs`, `meta_service.rs`): pages are read newest first, one per
+  second, until a page holds only known kills or the offset limit; kills older than 30 days are
+  deleted. A loadout is reduced to its six worn slots without tier or enchantment (the
+  "signature"). Winners (participants) count a win, the victim a loss. Ranking: Wilson lower bound
+  of the win rate (95 %), so small samples do not top the list. Known bias: in group fights,
+  healers and supports are credited with many kills and rarely die; the screen says so and
+  offers a group-size filter (1, 2–5, 6–20, 21+ attackers).
+- The first manual collection turns on an hourly collection (active profile's server) while
+  Basile is open; the switch is on the Meta builds page.
+
+## Meta builds: MetaBattle wiki (community) — verified 2026-12-09
+
+- **Endpoint**: `https://metabattle.com/albion/api.php` (standard MediaWiki API):
+  `action=query&generator=embeddedin&geititle=Template:Build&geinamespace=0&geilimit=50`
+  `&prop=revisions|categories|info&rvprop=content|timestamp&rvslots=main&inprop=url`, following
+  `continue`. 107 guides on 2026-12-09 (27 PvE), last edited between 2024-05 and 2025-08.
+- **Read**: the `{{Build equipment}}` template (item per slot, alternatives, spell names, all as
+  English game names), categories (activity and role), last edit date and page address. The
+  guides' prose is **not** copied: Basile links to the page ("Lire le guide").
+- Item names are matched to the catalogue (`name_en`, case-insensitive, lowest enchantment) when
+  read, so a catalogue update fixes unknown names. Guides not edited for 180 days are flagged.
+- Community content, labelled as such. No public API was found for other build sites (Albion
+  Free Market only has a private backend for its own website; Murder Ledger none): not used.
 
 ## Market fees (calculator defaults)
 

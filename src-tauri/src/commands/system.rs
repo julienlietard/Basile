@@ -4,7 +4,11 @@ use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use crate::{
-    application::{backup_service, icon_service::IconCacheStats},
+    application::{
+        auto_backup::{self, AutoBackup},
+        backup_service,
+        icon_service::IconCacheStats,
+    },
     domain::backup::BackupSummary,
     error::{AppError, AppResult},
     state::AppState,
@@ -55,6 +59,23 @@ pub async fn export_backup(
 #[tauri::command]
 pub async fn import_backup(state: State<'_, AppState>, path: String) -> AppResult<BackupSummary> {
     backup_service::import_from_file(&state.pool, &backup_path(path)?).await
+}
+
+#[tauri::command]
+pub fn list_auto_backups(state: State<'_, AppState>) -> AppResult<Vec<AutoBackup>> {
+    auto_backup::list(&auto_backup::folder(&state.paths.data_dir))
+}
+
+#[tauri::command]
+pub async fn restore_auto_backup(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    file_name: String,
+) -> AppResult<BackupSummary> {
+    let version = app.package_info().version.to_string();
+    let stamp = chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string();
+    let folder = auto_backup::folder(&state.paths.data_dir);
+    auto_backup::restore(&state.pool, &folder, &file_name, &version, &stamp).await
 }
 
 #[tauri::command]

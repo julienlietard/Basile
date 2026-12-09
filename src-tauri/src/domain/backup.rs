@@ -3,16 +3,23 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    build::Build, dashboard::DashboardWidget, goal::Goal, net_worth::NetWorthEntry,
-    profile::Profile, progression::ProgressionTrack, settings::AppSettings,
+    build::Build,
+    dashboard::DashboardWidget,
+    goal::Goal,
+    island::{Harvest, Island},
+    net_worth::NetWorthEntry,
+    profile::Profile,
+    progression::ProgressionTrack,
+    settings::AppSettings,
 };
 use crate::error::{AppError, AppResult};
 
 pub const BACKUP_FORMAT: &str = "basile-backup";
-/// Version 2 adds net worth entries and market fees; version 3 adds builds and progression.
-/// Older files are still accepted (missing sections are empty).
-pub const BACKUP_VERSION: u32 = 3;
-pub const SUPPORTED_VERSIONS: [u32; 3] = [1, 2, 3];
+/// Version 2 adds net worth entries and market fees; version 3 adds builds and progression;
+/// version 4 adds islands and their harvests. Older files are still accepted (missing
+/// sections are empty).
+pub const BACKUP_VERSION: u32 = 4;
+pub const SUPPORTED_VERSIONS: [u32; 4] = [1, 2, 3, 4];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -31,6 +38,10 @@ pub struct Backup {
     pub builds: Vec<Build>,
     #[serde(default)]
     pub progression: Vec<ProgressionTrack>,
+    #[serde(default)]
+    pub islands: Vec<Island>,
+    #[serde(default)]
+    pub island_harvests: Vec<Harvest>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -41,6 +52,8 @@ pub struct BackupSummary {
     pub net_worth_entries: usize,
     pub builds: usize,
     pub progression_tracks: usize,
+    #[serde(default)]
+    pub islands: usize,
 }
 
 impl Backup {
@@ -78,6 +91,17 @@ impl Backup {
         if build_ids.len() != self.builds.len() {
             return Err(AppError::InvalidBackup("duplicate build id".into()));
         }
+        if self.islands.iter().any(|i| !profile_ids.contains(i.profile_id.as_str())) {
+            return Err(AppError::InvalidBackup("island references unknown profile".into()));
+        }
+        let island_ids: std::collections::HashSet<&str> =
+            self.islands.iter().map(|i| i.id.as_str()).collect();
+        if island_ids.len() != self.islands.len() {
+            return Err(AppError::InvalidBackup("duplicate island id".into()));
+        }
+        if self.island_harvests.iter().any(|h| !island_ids.contains(h.island_id.as_str())) {
+            return Err(AppError::InvalidBackup("harvest references unknown island".into()));
+        }
         if let Some(active) = &self.settings.active_profile_id
             && !profile_ids.contains(active.as_str())
         {
@@ -93,6 +117,7 @@ impl Backup {
             net_worth_entries: self.net_worth.len(),
             builds: self.builds.len(),
             progression_tracks: self.progression.len(),
+            islands: self.islands.len(),
         }
     }
 }

@@ -12,6 +12,7 @@ function overview(profileId: string, silver: number): GameOverview {
     profileId,
     character: { silver, gold: null, fame: null, vitals: null, observedAt: at },
     equipment: null,
+    guildBanks: [],
     banks: [],
     bankValue: 0,
     bankUnknownItems: 0,

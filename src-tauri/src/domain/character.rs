@@ -90,6 +90,9 @@ pub struct DetectedCharacter {
     pub name: String,
     /// Profile already using this name, if any.
     pub profile_id: Option<String>,
+    /// When the capture last saw this character play without a profile (`None`: found only in
+    /// the game's settings).
+    pub seen_in_game_at: Option<String>,
 }
 
 /// Albion character names: 3 to 16 letters or digits.

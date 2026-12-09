@@ -8,15 +8,23 @@ import { useErrorMessage } from "@/components/feedback/useErrorMessage";
 import { toast } from "@/core/stores/toast";
 import { cn } from "@/core/utils/cn";
 import { useCreateProfile } from "@/modules/profile/api";
+import { formatAge } from "@/modules/market/freshness";
 import { useSettings } from "@/modules/settings/api";
 import { useDetectedCharacters } from "./api";
 
 /**
- * Characters found in the game's settings on this PC that have no profile yet: one click
- * creates the profile, then the official data is synchronised automatically.
+ * Characters found on this PC that have no profile yet (seen playing by the capture, or named
+ * in the game's settings): one click creates the profile, then the official data follows.
+ * `seenOnly` keeps those actually seen playing (the home page, once a profile exists).
  */
-export function DetectedCharacters({ className }: { className?: string }) {
-  const { t } = useTranslation();
+export function DetectedCharacters({
+  className,
+  seenOnly = false,
+}: {
+  className?: string;
+  seenOnly?: boolean;
+}) {
+  const { t, i18n } = useTranslation();
   const detected = useDetectedCharacters();
   const settings = useSettings();
   const create = useCreateProfile();
@@ -24,17 +32,20 @@ export function DetectedCharacters({ className }: { className?: string }) {
   const [chosen, setChosen] = useState<Region | null>(null);
   const region = chosen ?? settings.data?.defaultRegion ?? "europe";
 
-  const missing = (detected.data ?? []).filter((c) => c.profileId === null);
+  const missing = (detected.data ?? []).filter(
+    (c) => c.profileId === null && (!seenOnly || c.seenInGameAt !== null),
+  );
   if (missing.length === 0) return null;
+  const title = t(seenOnly ? "character.seenTitle" : "character.detectedTitle");
 
   return (
     <section
-      aria-label={t("character.detectedTitle")}
+      aria-label={title}
       className={cn("rounded-panel border border-primary/25 bg-primary-soft px-5 py-4", className)}
     >
       <div className="flex flex-wrap items-center gap-3">
         <ScanSearch className="size-4 text-primary" aria-hidden />
-        <h2 className="text-sm font-medium text-fg">{t("character.detectedTitle")}</h2>
+        <h2 className="text-sm font-medium text-fg">{title}</h2>
         <label className="ml-auto flex items-center gap-2 text-[13px] text-fg-secondary">
           {t("character.server")}
           <span className="w-36">
@@ -53,7 +64,7 @@ export function DetectedCharacters({ className }: { className?: string }) {
         </label>
       </div>
       <p className="mt-1 max-w-[68ch] text-[13px] text-fg-secondary">
-        {t("character.detectedBody")}
+        {t(seenOnly ? "character.seenBody" : "character.detectedBody")}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {missing.map((c) => (
@@ -61,6 +72,11 @@ export function DetectedCharacters({ className }: { className?: string }) {
             key={c.name}
             variant="primary"
             disabled={create.isPending}
+            title={
+              c.seenInGameAt
+                ? t("character.seenAt", { age: formatAge(c.seenInGameAt, i18n.language) ?? "" })
+                : undefined
+            }
             onClick={() =>
               create.mutate(
                 {

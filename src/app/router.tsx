@@ -12,6 +12,10 @@ import { NetWorthPage } from "@/modules/networth/NetWorthPage";
 import { PlannedModulePage } from "@/modules/planned/PlannedModulePage";
 import { ProfilesPage } from "@/modules/profile/ProfilesPage";
 import { ProgressionPage } from "@/modules/progression/ProgressionPage";
+import { MetaPage } from "@/modules/meta/MetaPage";
+import { SessionsPage } from "@/modules/sessions/SessionsPage";
+import { CraftingPage } from "@/modules/crafting/CraftingPage";
+import { IslandPage } from "@/modules/island/IslandPage";
 import { SettingsPage } from "@/modules/settings/SettingsPage";
 import { AppShell } from "./layouts/AppShell";
 import { plannedModules } from "./navigation";
@@ -34,6 +38,11 @@ export const routes: RouteObject[] = [
       { path: "builds/:buildId", element: <BuildPage /> },
       { path: "builds/:buildId/edit", element: <BuildEditPage /> },
       { path: "progression", element: <ProgressionPage /> },
+      { path: "meta", element: <MetaPage /> },
+      { path: "sessions", element: <SessionsPage /> },
+      { path: "crafting", element: <CraftingPage /> },
+      { path: "crafting/:itemId", element: <CraftingPage /> },
+      { path: "island", element: <IslandPage /> },
       { path: "settings", element: <SettingsPage /> },
       ...plannedModules.map((m) => ({
         path: m.key,

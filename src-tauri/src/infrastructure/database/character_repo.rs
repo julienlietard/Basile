@@ -77,3 +77,23 @@ pub async fn touch(conn: &mut SqliteConnection, id: &str, retrieved_at: &str) ->
         .await?;
     Ok(())
 }
+
+/// Remembers that a character without a profile was seen playing (latest time kept).
+pub async fn remember_seen(conn: &mut SqliteConnection, name: &str, at: &str) -> AppResult<()> {
+    sqlx::query(
+        "INSERT INTO seen_characters (name, last_seen_at) VALUES (?, ?) \
+         ON CONFLICT (name) DO UPDATE SET last_seen_at = excluded.last_seen_at",
+    )
+    .bind(name)
+    .bind(at)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Characters seen playing without a profile, most recent first.
+pub async fn seen(conn: &mut SqliteConnection) -> AppResult<Vec<(String, String)>> {
+    Ok(sqlx::query_as("SELECT name, last_seen_at FROM seen_characters ORDER BY last_seen_at DESC")
+        .fetch_all(conn)
+        .await?)
+}

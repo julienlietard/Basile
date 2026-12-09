@@ -1,9 +1,17 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Copy, Download, Monitor, Moon, Sun, Upload } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { open as openFileDialog, save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
-import { LANGUAGES, REGIONS, type Language, type MarketFees, type Region } from "@/core/contracts";
+import {
+  LANGUAGES,
+  REGIONS,
+  type AutoBackup,
+  type Language,
+  type MarketFees,
+  type Region,
+} from "@/core/contracts";
+import { queryKeys } from "@/core/query/client";
 import { Page, PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
@@ -16,7 +24,7 @@ import { useErrorMessage } from "@/components/feedback/useErrorMessage";
 import { applyLanguage } from "@/core/i18n";
 import { THEME_PREFERENCES, useAppearance, type ThemePreference } from "@/core/stores/appearance";
 import { toast } from "@/core/stores/toast";
-import { formatDateTime, formatNumber } from "@/core/utils/format";
+import { formatCalendarDate, formatDateTime, formatNumber } from "@/core/utils/format";
 import { useDataSources } from "@/modules/dashboard/api";
 import { useCatalogStatus } from "@/modules/market/api";
 import { formatAge } from "@/modules/market/freshness";
@@ -220,7 +228,79 @@ function BackupSection() {
         confirmLabel={t("settings.importConfirmAction")}
         onConfirm={() => void importBackup()}
       />
+      <AutoBackups />
     </Section>
+  );
+}
+
+/** Daily backups written by Basile, restorable in one click (a safety copy is made first). */
+function AutoBackups() {
+  const { t, i18n } = useTranslation();
+  const client = useQueryClient();
+  const errorMessage = useErrorMessage();
+  const backups = useQuery({ queryKey: queryKeys.autoBackups, queryFn: settingsApi.autoBackups });
+  const [restoring, setRestoring] = useState<AutoBackup | null>(null);
+  const [busy, setBusy] = useState(false);
+  const label = (b: AutoBackup) =>
+    b.beforeRestore
+      ? t("settings.autoBackups.beforeRestore", { at: b.label })
+      : (formatCalendarDate(b.label, i18n.language) ?? b.label);
+
+  const restore = async (b: AutoBackup) => {
+    setBusy(true);
+    try {
+      const summary = await settingsApi.restoreAutoBackup(b.fileName);
+      await client.invalidateQueries();
+      toast.success(t("settings.importDone", { count: summary.profiles }));
+      setRestoring(null);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-6">
+      <h3 className="text-sm text-fg">{t("settings.autoBackups.title")}</h3>
+      <p className="mt-0.5 max-w-[68ch] text-[13px] text-fg-muted">
+        {t("settings.autoBackups.body")}
+      </p>
+      {(backups.data ?? []).length === 0 ? (
+        <p className="mt-2 text-[13px] text-fg-muted">{t("settings.autoBackups.none")}</p>
+      ) : (
+        <ul aria-label={t("settings.autoBackups.title")} className="mt-2 max-w-xl">
+          {backups.data?.map((b) => (
+            <li
+              key={b.fileName}
+              className="flex items-center gap-3 border-t border-line-subtle py-2 first:border-t-0"
+            >
+              <span className="flex-1 text-[13px] text-fg">{label(b)}</span>
+              <span className="tabular text-[12px] text-fg-muted">
+                {t("settings.autoBackups.size", {
+                  size:
+                    formatNumber(Math.max(1, Math.round(b.sizeBytes / 1024)), i18n.language) ?? "",
+                })}
+              </span>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRestoring(b)}>
+                {t("settings.autoBackups.restore")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ConfirmDialog
+        open={restoring !== null}
+        onOpenChange={(open) => !open && setRestoring(null)}
+        title={t("settings.autoBackups.confirmTitle", {
+          label: restoring ? label(restoring) : "",
+        })}
+        body={t("settings.autoBackups.confirmBody")}
+        confirmLabel={t("settings.autoBackups.restore")}
+        pending={busy}
+        onConfirm={() => restoring && void restore(restoring)}
+      />
+    </div>
   );
 }
 

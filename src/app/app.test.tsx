@@ -126,8 +126,8 @@ describe("navigation", () => {
     installFakeBackend();
     const user = userEvent.setup();
     renderApp("/");
-    await user.click(await screen.findByRole("link", { name: /Île/ }));
-    expect(await screen.findByText("Prévu — phase 4")).toBeInTheDocument();
+    await user.click(await screen.findByRole("link", { name: /Monde/ }));
+    expect(await screen.findByText("Prévu — phase 5")).toBeInTheDocument();
     expect(screen.getByText(/n'est pas encore disponible/)).toBeInTheDocument();
   });
 });

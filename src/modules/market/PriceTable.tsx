@@ -15,10 +15,13 @@ function PriceCell({
   value,
   at,
   highlight,
+  quality,
 }: {
   value: number | null;
   at: string | null;
   highlight: string | null;
+  /** Shown when the table mixes qualities. */
+  quality: number | null;
 }) {
   const { t, i18n } = useTranslation();
   const formatted = formatNumber(value, i18n.language);
@@ -34,6 +37,9 @@ function PriceCell({
           {formatted}
         </span>
       </span>
+      {quality !== null && (
+        <span className="text-[11.5px] text-fg-secondary">{t(`qualities.q${quality as 1}`)}</span>
+      )}
       <span
         className={cn("text-[11.5px]", freshness ? ageTone[freshness] : "text-fg-muted")}
         title={formatDateTime(at, i18n.language) ?? undefined}
@@ -44,7 +50,13 @@ function PriceCell({
   );
 }
 
-export function PriceTable({ rows }: { rows: PriceRow[] }) {
+export function PriceTable({
+  rows,
+  showQuality = false,
+}: {
+  rows: PriceRow[];
+  showQuality?: boolean;
+}) {
   const { t } = useTranslation();
   const buy = cheapestBuy(rows);
   const sell = bestSell(rows);
@@ -75,6 +87,7 @@ export function PriceTable({ rows }: { rows: PriceRow[] }) {
                   value={row.price?.sellPriceMin ?? null}
                   at={row.price?.sellPriceMinAt ?? null}
                   highlight={buy?.location === row.location ? t("market.item.bestBuy") : null}
+                  quality={showQuality ? row.sellQuality : null}
                 />
               </td>
               <td className="px-5 py-2.5 text-right">
@@ -82,6 +95,7 @@ export function PriceTable({ rows }: { rows: PriceRow[] }) {
                   value={row.price?.buyPriceMax ?? null}
                   at={row.price?.buyPriceMaxAt ?? null}
                   highlight={sell?.location === row.location ? t("market.item.bestSell") : null}
+                  quality={showQuality ? row.buyQuality : null}
                 />
               </td>
             </tr>

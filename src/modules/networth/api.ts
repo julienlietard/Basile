@@ -12,7 +12,18 @@ export const netWorthApi = {
   update: (id: string, input: NetWorthInput) => command("update_net_worth", { id, input }),
   remove: (id: string) => command("delete_net_worth", { id }),
   gameOverview: (profileId: string) => command("get_game_overview", { profileId }),
+  sessions: (profileId: string) => command("list_game_sessions", { profileId }),
 };
+
+/** Play sessions read from the game, most recent first (live while the game runs). */
+export function useGameSessions(profileId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.gameSessions(profileId ?? "none"),
+    queryFn: () => netWorthApi.sessions(profileId as string),
+    enabled: profileId !== null,
+    refetchInterval: 30_000,
+  });
+}
 
 /** Groups bursts of capture notifications (a fight can change the purse many times a second). */
 const LIVE_REFRESH_MS = 400;
@@ -30,6 +41,8 @@ export function useLiveGameData() {
       timer = window.setTimeout(() => {
         timer = null;
         void client.invalidateQueries({ queryKey: queryKeys.netWorthAll });
+        // A character playing without a profile shows up in the detection banner.
+        void client.invalidateQueries({ queryKey: queryKeys.detectedCharacters });
       }, LIVE_REFRESH_MS);
     });
     return () => {

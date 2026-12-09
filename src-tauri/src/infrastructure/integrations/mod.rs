@@ -5,4 +5,6 @@ pub mod aodp;
 pub mod catalog;
 pub mod gameinfo;
 pub mod http;
+pub mod killboard;
+pub mod metabattle;
 pub mod render;

@@ -10,7 +10,31 @@ export const settingsApi = {
   systemInfo: () => command("get_system_info"),
   exportBackup: (path: string) => command("export_backup", { path }),
   importBackup: (path: string) => command("import_backup", { path }),
+  iconCacheStats: () => command("get_icon_cache_stats"),
+  clearIconCache: () => command("clear_icon_cache"),
+  captureStatus: () => command("get_capture_status"),
 };
+
+/** Live while the screen is open: the counters move as the game talks. */
+export function useCaptureStatus() {
+  return useQuery({
+    queryKey: queryKeys.captureStatus,
+    queryFn: settingsApi.captureStatus,
+    refetchInterval: 3000,
+  });
+}
+
+export function useIconCacheStats() {
+  return useQuery({ queryKey: queryKeys.iconCache, queryFn: settingsApi.iconCacheStats });
+}
+
+export function useClearIconCache() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: settingsApi.clearIconCache,
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.iconCache }),
+  });
+}
 
 export function useSettings() {
   return useQuery({ queryKey: queryKeys.settings, queryFn: settingsApi.get });

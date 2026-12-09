@@ -32,7 +32,7 @@ export function FavoriteButton({ build }: { build: Build }) {
         )
       }
     >
-      <Star className={cn(build.favorite && "fill-current text-accent")} />
+      <Star className={cn(build.favorite && "fill-current text-secondary")} />
     </Button>
   );
 }

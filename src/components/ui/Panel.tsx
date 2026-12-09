@@ -4,7 +4,7 @@ import { cn } from "@/core/utils/cn";
 export function Panel({ className, ...props }: HTMLAttributes<HTMLElement>) {
   return (
     <section
-      className={cn("rounded-panel border border-line-subtle bg-surface", className)}
+      className={cn("rounded-panel border border-line-subtle bg-surface shadow-panel", className)}
       {...props}
     />
   );

@@ -26,7 +26,9 @@ import { useUiStore } from "@/core/stores/ui";
 import { cn } from "@/core/utils/cn";
 import { formatCalendarDate, formatNumber } from "@/core/utils/format";
 import { useActiveProfile } from "@/modules/profile/api";
+import { Badge } from "@/components/ui/Badge";
 import { useCreateNetWorth, useDeleteNetWorth, useNetWorth, useUpdateNetWorth } from "./api";
+import { GameDataPanel } from "./GameDataPanel";
 import {
   entryTotal,
   initialValues,
@@ -188,9 +190,9 @@ function TotalChart({ entries }: { entries: NetWorthEntry[] }) {
           <Line
             type="monotone"
             dataKey="total"
-            stroke="var(--bn-accent)"
+            stroke="var(--bn-secondary)"
             strokeWidth={2}
-            dot={{ r: 4, fill: "var(--bn-accent)", strokeWidth: 2, stroke: "var(--bn-surface)" }}
+            dot={{ r: 4, fill: "var(--bn-secondary)", strokeWidth: 2, stroke: "var(--bn-surface)" }}
             activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--bn-surface)" }}
             isAnimationActive={false}
           />
@@ -312,6 +314,7 @@ export function NetWorthPage() {
           </Button>
         }
       />
+      <GameDataPanel profileId={profile.id} />
       {entries.isLoading ? (
         <LoadingState />
       ) : entries.error ? (
@@ -368,6 +371,11 @@ export function NetWorthPage() {
                       <span className="text-sm text-fg">
                         {formatCalendarDate(entry.recordedOn, i18n.language)}
                       </span>
+                      {entry.source === "capture" && (
+                        <Badge tone="info" className="ml-2">
+                          {t("netWorth.automatic")}
+                        </Badge>
+                      )}
                       {entry.note && (
                         <p className="mt-0.5 max-w-[40ch] text-[12.5px] text-fg-muted">
                           {entry.note}

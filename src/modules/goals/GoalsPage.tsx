@@ -93,7 +93,7 @@ export function GoalsPage() {
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
-              "flex h-8 items-center gap-2 rounded-[6px] px-3 text-[13px] transition-colors duration-(--bn-duration)",
+              "flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] transition-colors duration-(--bn-duration)",
               filter === f
                 ? "bg-surface-raised text-fg"
                 : "text-fg-secondary hover:bg-surface hover:text-fg",

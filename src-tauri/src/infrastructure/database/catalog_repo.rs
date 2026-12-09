@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use sqlx::{FromRow, SqliteConnection};
 
 use crate::{
-    domain::item::{CatalogItem, EquipmentSlot, ItemSearch, fold_for_search},
+    domain::item::{CatalogItem, EquipmentSlot, ItemSearch, WorldZone, fold_for_search},
     error::AppResult,
 };
 
@@ -18,12 +18,14 @@ pub(super) struct ItemRow {
     slot: Option<String>,
     two_handed: i64,
     item_power: Option<i64>,
+    game_index: Option<i64>,
 }
 
 /// Columns of `catalog_items` matching `ItemRow`, for queries elsewhere.
 macro_rules! item_columns {
     () => {
-        "item_id, base_id, tier, enchantment, name_en, name_fr, slot, two_handed, item_power"
+        "item_id, base_id, tier, enchantment, name_en, name_fr, slot, two_handed, item_power, \
+         game_index"
     };
 }
 pub(super) use item_columns;
@@ -40,6 +42,7 @@ impl From<ItemRow> for CatalogItem {
             slot: row.slot.as_deref().and_then(EquipmentSlot::from_key),
             two_handed: row.two_handed != 0,
             item_power: row.item_power,
+            game_index: row.game_index,
         }
     }
 }
@@ -50,8 +53,8 @@ pub async fn replace_all(conn: &mut SqliteConnection, items: &[CatalogItem]) -> 
     for item in items {
         sqlx::query(
             "INSERT INTO catalog_items (item_id, base_id, tier, enchantment, name_en, name_fr, \
-               search_text, slot, two_handed, item_power) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               search_text, slot, two_handed, item_power, game_index) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(&item.item_id)
         .bind(&item.base_id)
@@ -63,6 +66,7 @@ pub async fn replace_all(conn: &mut SqliteConnection, items: &[CatalogItem]) -> 
         .bind(item.slot.map(EquipmentSlot::key))
         .bind(i64::from(item.two_handed))
         .bind(item.item_power)
+        .bind(item.game_index)
         .execute(&mut *conn)
         .await?;
     }
@@ -76,6 +80,48 @@ pub async fn count(conn: &mut SqliteConnection) -> AppResult<i64> {
 pub async fn count_equipment(conn: &mut SqliteConnection) -> AppResult<i64> {
     Ok(sqlx::query_scalar("SELECT COUNT(*) FROM catalog_items WHERE slot IS NOT NULL")
         .fetch_one(conn)
+        .await?)
+}
+
+pub async fn count_indexed(conn: &mut SqliteConnection) -> AppResult<i64> {
+    Ok(sqlx::query_scalar("SELECT COUNT(*) FROM catalog_items WHERE game_index IS NOT NULL")
+        .fetch_one(conn)
+        .await?)
+}
+
+/// Items by their in-game number. The dump lists each number once; if not, the first wins.
+pub async fn find_by_game_index(
+    conn: &mut SqliteConnection,
+    game_index: i64,
+) -> AppResult<Option<CatalogItem>> {
+    let row: Option<ItemRow> = sqlx::query_as(concat!(
+        "SELECT ",
+        item_columns!(),
+        " FROM catalog_items WHERE game_index = ? ORDER BY rowid LIMIT 1"
+    ))
+    .bind(game_index)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row.map(Into::into))
+}
+
+/// Replaces the area names (reference data only).
+pub async fn replace_zones(conn: &mut SqliteConnection, zones: &[WorldZone]) -> AppResult<()> {
+    sqlx::query("DELETE FROM world_zones").execute(&mut *conn).await?;
+    for z in zones {
+        sqlx::query("INSERT OR IGNORE INTO world_zones (zone_id, name) VALUES (?, ?)")
+            .bind(&z.zone_id)
+            .bind(&z.name)
+            .execute(&mut *conn)
+            .await?;
+    }
+    Ok(())
+}
+
+pub async fn zone_name(conn: &mut SqliteConnection, zone_id: &str) -> AppResult<Option<String>> {
+    Ok(sqlx::query_scalar("SELECT name FROM world_zones WHERE zone_id = ?")
+        .bind(zone_id)
+        .fetch_optional(conn)
         .await?)
 }
 
@@ -147,7 +193,7 @@ pub async fn search(
     // Bare columns with MIN(): SQLite takes them from the row holding the minimum.
     let rows: Vec<ItemRow> = sqlx::query_as(
         "SELECT item_id, base_id, tier, MIN(enchantment) AS enchantment, name_en, name_fr, \
-           slot, two_handed, item_power \
+           slot, two_handed, item_power, game_index \
          FROM catalog_items \
          WHERE search_text LIKE ? ESCAPE '\\' AND search_text LIKE ? ESCAPE '\\' \
            AND search_text LIKE ? ESCAPE '\\' AND search_text LIKE ? ESCAPE '\\' \

@@ -13,7 +13,7 @@ import { cn } from "@/core/utils/cn";
 const controlBase =
   "w-full rounded-control border border-line bg-bg px-3 text-sm text-fg placeholder:text-fg-muted " +
   "transition-colors duration-(--bn-duration) hover:border-fg-muted/60 " +
-  "focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 " +
+  "focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 " +
   "aria-invalid:border-danger disabled:opacity-50";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(

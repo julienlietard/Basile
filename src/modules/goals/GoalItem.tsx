@@ -48,7 +48,7 @@ export function GoalProgress({ goal, compact = false }: { goal: Goal; compact?: 
       <Progress
         value={ratio}
         label={label}
-        tone={goal.status === "completed" ? "success" : "accent"}
+        tone={goal.status === "completed" ? "success" : "primary"}
         className="max-w-72"
       />
       <span className="tabular text-[12.5px] whitespace-nowrap text-fg-secondary">{label}</span>
@@ -85,7 +85,7 @@ export function GoalItem({ goal, onDelete }: { goal: Goal; onDelete: () => void 
           "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-(--bn-duration)",
           completed
             ? "border-success bg-success text-bg"
-            : "border-fg-muted/70 text-transparent hover:border-accent hover:text-accent",
+            : "border-fg-muted/70 text-transparent hover:border-success hover:text-success",
         )}
       >
         <Check className="size-3" strokeWidth={3} />

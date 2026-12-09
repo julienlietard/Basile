@@ -16,8 +16,10 @@ pub mod keys {
     pub const DEFAULT_REGION: &str = "default_region";
     pub const ACTIVE_PROFILE_ID: &str = "active_profile_id";
     pub const MARKET_FEES: &str = "market_fees";
+    pub const CAPTURE_ENABLED: &str = "capture_enabled";
 
-    pub const ALL: [&str; 4] = [LANGUAGE, DEFAULT_REGION, ACTIVE_PROFILE_ID, MARKET_FEES];
+    pub const ALL: [&str; 5] =
+        [LANGUAGE, DEFAULT_REGION, ACTIVE_PROFILE_ID, MARKET_FEES, CAPTURE_ENABLED];
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,6 +32,9 @@ pub struct AppSettings {
     /// Absent from version 1 backups: defaults apply.
     #[serde(default)]
     pub market_fees: MarketFees,
+    /// Passive observation of the game's network traffic. Opt-in: off until the user enables it.
+    #[serde(default)]
+    pub capture_enabled: bool,
 }
 
 impl Default for AppSettings {
@@ -39,6 +44,7 @@ impl Default for AppSettings {
             default_region: Region::Europe,
             active_profile_id: None,
             market_fees: MarketFees::default(),
+            capture_enabled: false,
         }
     }
 }
@@ -53,6 +59,8 @@ pub struct SettingsPatch {
     pub default_region: Option<Region>,
     #[serde(default)]
     pub market_fees: Option<MarketFees>,
+    #[serde(default)]
+    pub capture_enabled: Option<bool>,
 }
 
 #[cfg(test)]

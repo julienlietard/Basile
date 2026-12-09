@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { AlertTriangle, ArrowLeft, Pencil, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -13,7 +13,9 @@ import { useErrorMessage } from "@/components/feedback/useErrorMessage";
 import { toAppError } from "@/core/ipc/invoke";
 import { formatNumber } from "@/core/utils/format";
 import { useDefaultMarketRegion } from "@/modules/market/api";
-import { formatAge, shouldAutoRefresh } from "@/modules/market/freshness";
+import { formatAge } from "@/modules/market/freshness";
+import { useAutoRefresh } from "@/modules/market/useAutoRefresh";
+import { ItemIcon } from "@/modules/market/ItemIcon";
 import { itemName } from "@/modules/market/items";
 import { useBuild, useBuildCost, useRefreshBuildCost } from "./api";
 import { BuildMenu, FavoriteButton } from "./BuildActions";
@@ -31,16 +33,14 @@ function CostPanel({ build }: { build: Build }) {
   const refresh = useRefreshBuildCost();
   const errorMessage = useErrorMessage();
   const { mutate } = refresh;
-  const attempted = useRef(new Set<string>());
 
-  // Opening the build refreshes its prices once if they are missing or older than 10 minutes.
-  useEffect(() => {
-    if (!region || !cost.data || cost.data.lines.length === 0) return;
-    const key = `${region}:${build.id}:${build.updatedAt}`;
-    if (attempted.current.has(key) || !shouldAutoRefresh(cost.data.retrievedAt)) return;
-    attempted.current.add(key);
-    mutate({ id: build.id, region });
-  }, [cost.data, build.id, build.updatedAt, region, mutate]);
+  // Prices refreshed on opening, then every few minutes while the build stays open.
+  useAutoRefresh(
+    region ? `${region}:${build.id}:${build.updatedAt}` : null,
+    cost.data?.retrievedAt,
+    (cost.data?.lines.length ?? 0) > 0,
+    useCallback(() => region && mutate({ id: build.id, region }), [mutate, build.id, region]),
+  );
 
   const data = cost.data;
   const age = (iso: string | null) => formatAge(iso, i18n.language) ?? "";
@@ -121,6 +121,7 @@ function CostPanel({ build }: { build: Build }) {
                     key={line.slot}
                     className="flex items-start gap-3 border-t border-line-subtle py-2.5"
                   >
+                    <ItemIcon itemId={line.itemId} quality={line.quality} size={32} />
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] text-fg-muted">{t(`builds.slots.${line.slot}`)}</p>
                       <p className="truncate text-[13px] text-fg">
@@ -180,7 +181,7 @@ function BuildView({ build }: { build: Build }) {
             {build.name}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Badge tone="accent">{t(`builds.contents.${build.content}`)}</Badge>
+            <Badge tone="secondary">{t(`builds.contents.${build.content}`)}</Badge>
             {build.groupSize && <Badge>{t(`builds.groups.${build.groupSize}`)}</Badge>}
             {build.tags.map((tag) => (
               <Badge key={tag}>{tag}</Badge>

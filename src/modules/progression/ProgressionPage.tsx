@@ -313,9 +313,9 @@ function LevelChart({ track }: { track: ProgressionTrack }) {
           <Line
             type="stepAfter"
             dataKey="level"
-            stroke="var(--bn-accent)"
+            stroke="var(--bn-primary)"
             strokeWidth={2}
-            dot={{ r: 4, fill: "var(--bn-accent)", strokeWidth: 2, stroke: "var(--bn-surface)" }}
+            dot={{ r: 4, fill: "var(--bn-primary)", strokeWidth: 2, stroke: "var(--bn-surface)" }}
             activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--bn-surface)" }}
             isAnimationActive={false}
           />
@@ -439,7 +439,7 @@ function TrackCard({
           <Progress
             value={level / target}
             label={t("progression.target", { level: target })}
-            tone={reached ? "success" : "accent"}
+            tone={reached ? "success" : "primary"}
           />
           {!reached && (
             <span className="shrink-0 text-[12px] text-fg-muted">

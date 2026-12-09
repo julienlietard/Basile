@@ -31,7 +31,8 @@ domain/ (pure types and rules)   infrastructure/database/ (SQLx repositories, mi
 | Client state | Zustand (toasts, global dialogs) | |
 | i18n | i18next + react-i18next, resources as typed TS objects | Missing EN key = type error |
 | Icons | lucide-react | |
-| Fonts | Instrument Sans + Fraunces, bundled via @fontsource (offline) | |
+| Live data | Capture → `game-data-changed` event → interface refresh (≤ 0.4 s); market prices on screen every 3 min; official character every 10 min | |
+| Fonts | Instrument Sans, bundled via @fontsource (offline) | |
 | Logs | tauri-plugin-log → stdout + `%LOCALAPPDATA%\app.basile.desktop\logs\basile.log` (rotated, 5 × 2 MB) | Frontend errors forwarded to the same file |
 | Tests | Vitest + Testing Library + `@tauri-apps/api/mocks` (fake backend); `cargo test` with in-memory SQLite | |
 | Charts | Recharts 3 | Series colours `--bn-series-1..8`, validated for colour-vision deficiency on the dark surface; colour follows the city |
@@ -71,6 +72,12 @@ Decisions that deviate from the initial brief or need explaining:
 - Tables (v3, `0003_builds_progression`): `catalog_items` gains `slot`, `two_handed`, `item_power`;
   `builds`, `build_slots` (no foreign key to the catalogue: an unknown item stays visible),
   `build_tags`; `progression_tracks` (per profile, cascade) and `progression_entries`.
+- `0004_item_icons`: registers the official render service in `data_sources`. Icons themselves are
+  files in the cache directory, not database rows.
+- `0005_character_snapshots`: official character data per profile (stats as JSON, publisher time,
+  retrieval time); registers the gameinfo API. Not exported in backups: re-fetched from the API.
+- Development: `BASILE_DATA_DIR` moves the database to another folder (see CLAUDE.md). Agent shells
+  inside the Claude desktop app are MSIX-virtualised and must never open the user's real database.
 - Conventions: UUID v4 text ids; instants RFC 3339 UTC with ms (`2026-12-08T22:41:03.123Z`);
   calendar dates `YYYY-MM-DD`; `NULL` = unknown.
 - If the database cannot be opened at startup, a native error dialog is shown and the error logged.
@@ -88,4 +95,6 @@ record with the same domain rules, then replaces everything in **one transaction
   `dialog:allow-open`, `dialog:allow-save`. Nothing else.
 - CSP restricts scripts/styles/fonts to the app itself; no remote content. Network calls happen
   in Rust only, to the hosts listed in `DATA_SOURCES.md`, with an identifying User-Agent.
+- Item icons: `img-src` allows the local `bnicon` scheme only. Its handler (`lib.rs`) validates the
+  item id (`[A-Z0-9_@]`) before building a file name or a URL, so no path or host can be injected.
 - Backup paths must end in `.json`; they come from the native file dialogs.

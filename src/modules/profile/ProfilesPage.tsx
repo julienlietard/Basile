@@ -13,6 +13,8 @@ import { toast } from "@/core/stores/toast";
 import { useUiStore } from "@/core/stores/ui";
 import { formatDateTime } from "@/core/utils/format";
 import { useSetActiveProfile, useSettings } from "@/modules/settings/api";
+import { DetectedCharacters } from "@/modules/character/DetectedCharacters";
+import { CharacterMedallion, GuildEmblem } from "@/modules/character/visuals";
 import { useDeleteProfile, useProfiles } from "./api";
 
 function ProfileRow({
@@ -28,26 +30,29 @@ function ProfileRow({
   const openProfileDialog = useUiStore((s) => s.openProfileDialog);
   const setActive = useSetActiveProfile();
   const errorMessage = useErrorMessage();
-  const details = [t(`regions.${profile.region}`), profile.guildName].filter(Boolean).join(", ");
+  const details = [profile.guildName, t(`regions.${profile.region}`)].filter(Boolean).join(", ");
 
   return (
     <li className="flex items-center gap-4 px-5 py-4">
-      <span
-        aria-hidden
-        className="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-surface-raised font-display text-[15px] font-semibold text-accent"
-      >
-        {profile.characterName.slice(0, 2).toUpperCase()}
-      </span>
+      <CharacterMedallion name={profile.characterName} size={48} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="truncate text-[15px] font-medium text-fg" data-selectable>
             {profile.characterName}
           </p>
-          {active && <Badge tone="accent">{t("profiles.active")}</Badge>}
+          {active && <Badge tone="primary">{t("profiles.active")}</Badge>}
         </div>
-        <p className="mt-0.5 truncate text-[13px] text-fg-secondary">{details}</p>
+        <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-fg-secondary">
+          {profile.guildName && <GuildEmblem name={profile.guildName} size={15} />}
+          <span className="truncate">{details}</span>
+        </p>
         <p className="mt-0.5 text-[12px] text-fg-muted">
-          {t("profiles.origin.manual")},{" "}
+          {t(
+            profile.dataOrigin === "albion_gameinfo"
+              ? "profiles.origin.albion_gameinfo"
+              : "profiles.origin.manual",
+          )}
+          ,{" "}
           {t("profiles.createdOn", {
             date: formatDateTime(profile.createdAt, i18n.language) ?? "",
           })}
@@ -115,6 +120,7 @@ export function ProfilesPage() {
         subtitle={t("profiles.subtitle")}
         actions={(profiles.data?.length ?? 0) > 0 ? createButton : undefined}
       />
+      <DetectedCharacters className="mb-6" />
       {profiles.isLoading ? (
         <LoadingState />
       ) : profiles.error ? (

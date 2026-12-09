@@ -1,17 +1,22 @@
 # Data sources — Basile
 
-## Status (phase 2)
+## Status (phase 3)
 
 | Source | Use | Status in app | Official? |
 | --- | --- | --- | --- |
 | Local SQLite | profiles, goals, settings, net worth, caches | Active | — |
 | Albion Online Data Project (AODP) | market prices and history | Active (on user request) | **No — community** |
 | ao-data/ao-bin-dumps (GitHub) | item catalogue (IDs, FR/EN names) | Active (downloaded on user request) | **No — community extraction of game files** |
-| Official publisher data | — | — | No official public market/catalogue API is used |
+| Albion Online render service (Sandbox Interactive) | item icons (PNG) | Active (when an item is shown, then cached) | **Yes — official** |
+| Albion Online gameinfo API (Sandbox Interactive) | character: guild, alliance, lifetime fame | Active (automatic for the active profile, every 30 min at most) | **Yes — official** |
+| Albion client settings on this PC (read-only) | names of the characters played here | Active (read when a screen needs it) | Local game files |
+| Passive capture of the game's network traffic | silver, inventory, banks, loot, reputation | **In progress**: capture and decoding ready, game events not yet mapped (needs Npcap) | Local, unofficial |
+| Official publisher data (other) | — | — | No official public market/catalogue API is used |
 
 Basile never contacts these services on its own in the background: the catalogue is downloaded
 when the user clicks "Télécharger le catalogue", prices/history when the user opens an item or
-clicks "Actualiser". Nothing about the user (profile, character, net worth) is ever sent.
+clicks "Actualiser", an icon the first time an item is displayed. Nothing about the user (profile,
+character, net worth) is ever sent.
 
 ## Albion Online Data Project — verified 2026-12-08
 
@@ -86,6 +91,107 @@ clicks "Actualiser". Nothing about the user (profile, character, net worth) is e
 - **Not used**: `spells.json` (no display names) and `localization.json` (95 MB, served without
   compression) — so spells cannot be chosen in builds yet.
 
+## Character data (official gameinfo API) — verified 2026-12-09
+
+- **Hosts**: Europe `https://gameinfo-ams.albiononline.com`, Americas
+  `https://gameinfo.albiononline.com`, Asia `https://gameinfo-sgp.albiononline.com`;
+  paths `/api/gameinfo/search?q={name}` and `/api/gameinfo/players/{id}`.
+- **Content**: id, name, guild, alliance, kill/death fame, lifetime PvE fame by zone, gathering
+  fame by resource, crafting, fishing, farming, Crystal League, and the time the publisher computed
+  them (`LifetimeStatistics.Timestamp`). Equipment and inventory are present but empty: not usable.
+  An empty guild or alliance (`""`) is stored as unknown, never as a name.
+- **Linking**: the profile's name must match a character exactly (case-insensitive) on the
+  profile's server; similar names are never linked. The official id is then stored on the profile
+  (`external_character_id`) and reused.
+- **Use**: synchronised automatically for the active profile when Basile opens if the last sync is
+  older than 30 minutes, then every 30 minutes while it stays open; a button forces it. A new
+  snapshot is stored only when the published data changed (`character_snapshots`); otherwise only
+  the sync time moves. Pace: one request per second at most. No limit is published.
+- **Privacy**: only the character name and its public id are sent, to the publisher's own API.
+
+## Character names from the game's settings (local, read-only)
+
+- `%USERPROFILE%\AppData\LocalLow\Sandbox Interactive GmbH\Albion Online Client\Profiles\*.profile`
+  (JSON, a few KB) holds per-character keys such as `"MarketPlaceAutoFetch|<Name>"`. Basile reads
+  those names to offer one-click profile creation. The server is not recorded there: the user picks
+  it (default: the default server in Paramètres). Nothing is ever written to the game's folders.
+
+## Passive network capture (in progress)
+
+Built (`src-tauri/src/infrastructure/capture/`):
+
+- `npcap.rs`: Npcap's `wpcap.dll` loaded at run time from `System32\Npcap` (Basile runs without
+  it and says so); every non-loopback interface opened **non-promiscuous** with the kernel filter
+  `udp and (port 5055 or port 5056 or port 5058)`, so no other traffic reaches Basile;
+  Ethernet/VLAN, NULL and raw IP links, IPv4 and IPv6.
+- `photon.rs`: read-only Photon decoder (commands, reliable/unreliable, fragment reassembly,
+  Protocol16 values). Bounds-checked, depth- and size-limited; encrypted payloads are counted and
+  skipped. Albion's own codes are in parameter 252 (events) and 253 (operations).
+- `runtime.rs`: opt-in setting `capture_enabled` (Paramètres → Capture réseau). While enabled,
+  capture runs in the background and starts seeing data as soon as Albion talks; status counters
+  and the most frequent event codes are shown. Development only: `BASILE_CAPTURE_LOG=<file>`
+  records decoded messages as JSON lines to map event codes on real traffic.
+
+Verified on real traffic (2026-12-09):
+
+- Albion uses Photon **Protocol18**. Everything the client sends (operations) is **encrypted**;
+  almost everything the server sends is readable (about 3 700 events per 30 s, under 0.5 %
+  encrypted). A few server responses are readable, including `Join`.
+- Mapped (`capture/albion.rs`): `Join` response (operation 2: character name, silver, gold, fame;
+  money ×10 000), `UpdateMoney` (event 81), `NewEquipmentItem` (30) and `NewSimpleItem` (32: item
+  number = `Index` of the catalogue, quantity, quality, the game's **estimated value per unit**
+  ×10 000, absent for untradable items), `BankVaultInfo` (413: bank zone, tab ids and names),
+  `AttachItemContainer` (99: owner, container id (1), **private container id (2) = the bank tab
+  id listed by `BankVaultInfo`**, item object in each slot (3)). Verified in game on 2026-12-09:
+  the container's own id never matches the tab; the private one does.
+- Stored: purse (`game_character_state`), last content of each bank tab (`bank_tabs`), and one
+  automatic net worth entry per day (purse + known bank value, `source = capture`). A manual
+  entry of the same day replaces it (the automatic one is removed): one entry per day. The character must have a profile (matched by name); the purse
+  is known from the first zone change after Basile starts.
+- Also mapped: `CharacterEquipmentChanged` (event 90: object, then the item number in each slot,
+  game order main hand, off hand, head, armour, shoes, bag, cape, mount, potion, food) and, in the
+  `Join` response, the player's object (param 0), health (11/12) and energy (16/17). Stored with
+  the character (migration 0007) and shown on the home page.
+- **Not available**: the destiny board (no readable message seen when opening it); fame gains
+  per event were not observed yet.
+- **Visuals**: the render service serves items, spells and destiny nodes. It has **no character
+  portrait** (the API gives an avatar name, no image) and its guild crest endpoint fails, while the
+  API returns `Logo: null`: Basile draws its own guild emblem (monogram in a shield, stable colour)
+  and says so in its tooltip; the character medallion shows the weapon in hand, or the initial.
+- Without Npcap: an elevated companion (`--capture-helper`) reads a raw socket and forwards the
+  server's datagrams over 127.0.0.1 with a one-time token; Basile itself is never elevated.
+
+Requirements and limits:
+
+- Same approach as the Albion Data Project client and AlbionOnline-StatisticsAnalysis: read the
+  game's UDP traffic (Photon protocol) on this PC, never send or modify anything.
+- Requires **Npcap**, installed by the user (driver, administrator rights once). Leave "Restrict
+  Npcap driver's access to Administrators only" unchecked so Basile does not need to run as admin.
+  The free Npcap licence does not allow bundling it in Basile's installer.
+- Known limits: undocumented protocol whose codes change with game updates; only what crosses the
+  network while Basile runs is seen; market order books are encrypted for some accounts.
+
+## Item icons (official render service) — verified 2026-12-09
+
+- **Endpoint**: `https://render.albiononline.com/v1/item/{UniqueName}.png?quality={1-5}&size={px}`.
+  The developers moved the rendering of item, spell and destiny-board icons to this domain in 2020
+  (official forum announcement, mirrored on community.stratics.com); it is widely used by
+  community tools. Parameters are not formally documented: verified by hand.
+- **Observed behaviour**: `200 image/png` (about 26 KB at 128 px), `404 application/json` for an
+  unknown item, `Cache-Control: max-age=86400`. No rate-limit headers observed.
+- **How Basile uses it** (`render.rs`, `icon_service.rs`):
+  - requests go from Rust only, never from the webview: the UI loads
+    `bnicon://localhost/<ItemId>?quality=<n>` (`http://bnicon.localhost/…` on Windows), a local
+    scheme served from the disk cache (`%LOCALAPPDATA%\app.basile.desktop\icons`);
+  - one download per item and quality, 128 px, at most 4 at a time, 50 ms apart; 429 handled
+    like the other sources;
+  - only PNG bodies are accepted (signature check, 512 KB maximum);
+  - an unknown item is not asked again for an hour; after a network failure no request is made
+    for a minute (offline: a neutral placeholder is shown, cached icons keep working);
+  - the cache can be emptied in Paramètres → Diagnostic.
+- **Terms**: game artwork © Sandbox Interactive, displayed for information as the publisher
+  intends with this service; never redistributed with the installer.
+
 ## Market fees (calculator defaults)
 
 The margin calculator uses configurable fees (Paramètres → Marché):
@@ -112,7 +218,19 @@ disagree on the setup fee. The UI says so and lets the user change them.
 
 ## Compliance (Albion Online)
 
-Basile is an external information and preparation companion. Never: memory reading, DLL/code
-injection, client traffic interception (including packet-capture based data clients), scraping of
-private endpoints, bots, macros, client modification, injected overlays. If a feature seems to need
-any of that, it is not built; an alternative or the limitation is documented here.
+Basile is an external information and preparation companion, **never a cheat tool**. Never: memory
+reading, DLL/code injection, client modification, injected overlays, sending or forging packets,
+bots, macros, automated game actions.
+
+Data collection order (project owner decision, 2026-12-09), from preferred to last resort:
+
+1. official APIs (Sandbox Interactive: gameinfo, render);
+2. community APIs (Albion Online Data Project, ao-bin-dumps);
+3. passive local observation of the player's own game: read-only capture of the game's network
+   traffic on this PC, local files written by the game, screen reading. Opt-in, local only, nothing
+   sent, modified or shared off the PC.
+
+Point 3 goes beyond what Sandbox Interactive explicitly allows in its terms of service. A 2017
+statement by its then technical lead, quoted by the Albion Data Project, accepts looking at and
+analysing network traffic, and forbids modifying, manipulating or interfering with the game. The
+owner accepts the remaining account risk for this personal tool, which is not meant to be shared.

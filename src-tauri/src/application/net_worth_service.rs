@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     domain::{
-        net_worth::{NetWorthEntry, NetWorthInput},
+        net_worth::{NetWorthEntry, NetWorthInput, NetWorthSource},
         time::now_utc,
     },
     error::{AppError, AppResult},
@@ -38,10 +38,13 @@ pub async fn create(
         liquid_silver: input.liquid_silver,
         assets_estimate: input.assets_estimate,
         note: input.note,
+        source: NetWorthSource::Manual,
         created_at: now.clone(),
         updated_at: now,
     };
     net_worth_repo::insert(&mut tx, &entry).await?;
+    // One entry per day: what the user typed replaces the automatic one.
+    net_worth_repo::delete_capture(&mut tx, profile_id, &entry.recorded_on).await?;
     tx.commit().await?;
     Ok(entry)
 }
@@ -55,6 +58,8 @@ pub async fn update(pool: &SqlitePool, id: &str, input: NetWorthInput) -> AppRes
     let entry = net_worth_repo::find(&mut tx, id)
         .await?
         .ok_or(AppError::NotFound { entity: "net_worth_entry" })?;
+    // The edited entry is now manual: an automatic one on its (possibly new) day goes away.
+    net_worth_repo::delete_capture(&mut tx, &entry.profile_id, &entry.recorded_on).await?;
     tx.commit().await?;
     Ok(entry)
 }

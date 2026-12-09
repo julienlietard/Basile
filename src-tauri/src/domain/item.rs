@@ -158,6 +158,24 @@ pub struct CatalogItem {
     /// Base item power from the game data (normal quality, no mastery bonus); `None` if absent.
     #[serde(default)]
     pub item_power: Option<i64>,
+    /// Number the game uses for this item in its network messages (`Index` in the dump).
+    #[serde(default)]
+    pub game_index: Option<i64>,
+}
+
+/// An area of the game world (city, bank, zone), from the community dump.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorldZone {
+    pub zone_id: String,
+    pub name: String,
+}
+
+/// Everything the catalogue import brings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CatalogData {
+    pub items: Vec<CatalogItem>,
+    pub zones: Vec<WorldZone>,
 }
 
 impl CatalogItem {
@@ -180,6 +198,9 @@ pub struct CatalogStatus {
     pub item_count: i64,
     /// Items with an equipment slot. Zero with a non-empty catalogue means it predates slots.
     pub equipment_count: i64,
+    /// Items with their in-game number. Zero with a non-empty catalogue means it must be
+    /// updated before captured items can be named.
+    pub indexed_count: i64,
     /// When the catalogue was last imported successfully (UTC), `None` if never.
     pub imported_at: Option<String>,
     pub source_url: String,

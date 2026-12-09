@@ -7,7 +7,7 @@ use uuid::Uuid;
 use super::ports::CatalogSource;
 use crate::{
     domain::{
-        item::{CatalogItem, CatalogStatus, ItemId, ItemSearch},
+        item::{CatalogData, CatalogItem, CatalogStatus, ItemId, ItemSearch},
         time::now_utc,
     },
     error::{AppError, AppResult},
@@ -24,6 +24,7 @@ pub async fn status(
     Ok(CatalogStatus {
         item_count,
         equipment_count: catalog_repo::count_equipment(&mut conn).await?,
+        indexed_count: catalog_repo::count_indexed(&mut conn).await?,
         imported_at: if item_count > 0 {
             data_source_repo::last_success_at(&mut conn, source_id).await?
         } else {
@@ -43,8 +44,8 @@ pub async fn import<S: CatalogSource>(pool: &SqlitePool, source: &S) -> AppResul
             .await?;
     }
 
-    let items = match source.fetch().await {
-        Ok(items) => items,
+    let CatalogData { items, zones } = match source.fetch().await {
+        Ok(data) => data,
         Err(err) => {
             log::warn!("catalogue import failed: {err}");
             let now = now_utc();
@@ -59,6 +60,7 @@ pub async fn import<S: CatalogSource>(pool: &SqlitePool, source: &S) -> AppResul
     let now = now_utc();
     let mut tx = pool.begin().await?;
     catalog_repo::replace_all(&mut tx, &items).await?;
+    catalog_repo::replace_zones(&mut tx, &zones).await?;
     data_source_repo::record_success(&mut tx, source.source_id(), &now).await?;
     data_source_repo::finish_sync_run(&mut tx, &run_id, &now, Ok(items.len() as i64)).await?;
     tx.commit().await?;
@@ -95,7 +97,7 @@ pub async fn detail(pool: &SqlitePool, item_id: &str) -> AppResult<ItemDetail> {
 pub(crate) mod fakes {
     use super::*;
     use crate::infrastructure::integrations::catalog::{
-        apply_equipment, parse_catalog, parse_equipment,
+        apply_equipment, parse_catalog, parse_equipment, parse_zones,
     };
 
     pub struct FixtureCatalog {
@@ -109,7 +111,7 @@ pub(crate) mod fakes {
         fn source_url(&self) -> &str {
             "fixture://catalog"
         }
-        async fn fetch(&self) -> AppResult<Vec<CatalogItem>> {
+        async fn fetch(&self) -> AppResult<CatalogData> {
             if self.fail {
                 return Err(AppError::Network("offline".into()));
             }
@@ -117,7 +119,10 @@ pub(crate) mod fakes {
             let equipment =
                 parse_equipment(include_bytes!("../../fixtures/catalog_equipment.json"))?;
             apply_equipment(&mut items, &equipment);
-            Ok(items)
+            let zones = parse_zones(
+                br#"[{"Index":"3004","UniqueName":"Martlock"},{"Index":"3007","UniqueName":"Bank of Martlock"}]"#,
+            )?;
+            Ok(CatalogData { items, zones })
         }
     }
 }

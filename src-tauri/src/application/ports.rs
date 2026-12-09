@@ -5,7 +5,8 @@ use std::collections::HashMap;
 
 use crate::{
     domain::{
-        item::{CatalogItem, ItemId},
+        character::{GameCharacter, GameCharacterHit},
+        item::{CatalogData, ItemId},
         market::{HistorySeries, PriceObservation, TimeScale},
         profile::Region,
     },
@@ -37,10 +38,27 @@ pub trait MarketSource {
     ) -> AppResult<Vec<HistorySeries>>;
 }
 
+pub trait CharacterSource {
+    fn source_id(&self) -> &'static str;
+
+    /// Characters whose name contains the query, on one server.
+    async fn search(&self, region: Region, name: &str) -> AppResult<Vec<GameCharacterHit>>;
+
+    /// Full public record of one character; `None` when it does not exist.
+    async fn character(&self, region: Region, game_id: &str) -> AppResult<Option<GameCharacter>>;
+}
+
+pub trait IconSource {
+    fn source_id(&self) -> &'static str;
+
+    /// PNG icon of an item at a quality; `None` when the provider has no icon for it.
+    async fn item_icon(&self, item: &ItemId, quality: u8) -> AppResult<Option<Vec<u8>>>;
+}
+
 pub trait CatalogSource {
     fn source_id(&self) -> &'static str;
     fn source_url(&self) -> &str;
 
     /// Downloads and parses the full catalogue.
-    async fn fetch(&self) -> AppResult<Vec<CatalogItem>>;
+    async fn fetch(&self) -> AppResult<CatalogData>;
 }

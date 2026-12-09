@@ -14,6 +14,12 @@ Read `docs/` before significant changes: PRODUCT, ARCHITECTURE, DESIGN_SYSTEM, D
 | Rust tests | `pnpm rust:test` |
 | Format | `pnpm format` and `pnpm rust:fmt` |
 
+**Running the app as Claude** (agent shells run inside the Claude desktop app, an MSIX package:
+Windows redirects their writes to `%APPDATA%` into a private copy, which mixed with the real files
+corrupts SQLite): always launch with a separate data folder, never on the user's real database:
+`BASILE_DATA_DIR=E:\Basile\.dev-data pnpm tauri dev` (Git Bash: `BASILE_DATA_DIR=/e/Basile/.dev-data`).
+Stopping that task leaves Vite running on port 1420: stop the `vite.js` process before relaunching.
+
 Toolchain notes:
 - The project pins its own Node runtime (`devEngines.runtime` in package.json + `.npmrc node-version`),
   because Vite 8 needs Node ≥ 20.19 and the machine Node may be older. pnpm downloads it.
@@ -23,8 +29,12 @@ Toolchain notes:
 
 ## Non-negotiable rules
 
-- **Albion compliance**: no memory reading, DLL/code injection, packet capture, private endpoints,
-  bots, macros, client modification or injected overlay. Ever.
+- **Albion: never a cheat tool.** Never memory reading, DLL/code injection, client modification,
+  injected overlay, packet sending/forging, bots, macros or automated game actions.
+- **Data collection order** (owner decision 2026-12-09): official API first, then community API,
+  then *passive* local observation (read-only network capture of the game's own traffic, local
+  files, screen reading). Passive capture is opt-in, local only, never sends or alters anything and
+  shares nothing off the PC. The owner accepts the ToS risk for this personal, non-shared tool.
 - **No fake data**: never display an invented price or a misleading zero. `null` = unknown, shown as
   "Non renseigné" / "Aucune donnée". Community data is never labelled official.
 - **No AI features** for now (explicitly postponed).

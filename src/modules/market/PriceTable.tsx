@@ -29,7 +29,7 @@ function PriceCell({
   return (
     <div className="flex flex-col items-end gap-0.5">
       <span className="flex items-center gap-2">
-        {highlight && <Badge tone="accent">{highlight}</Badge>}
+        {highlight && <Badge tone="primary">{highlight}</Badge>}
         <span className={cn("tabular text-sm", highlight ? "font-semibold text-fg" : "text-fg")}>
           {formatted}
         </span>

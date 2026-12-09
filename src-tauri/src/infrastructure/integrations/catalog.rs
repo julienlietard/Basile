@@ -13,7 +13,7 @@ use serde::{
 use super::http::{self, Throttle};
 use crate::{
     application::ports::CatalogSource,
-    domain::item::{CatalogItem, EquipmentSlot, ItemId},
+    domain::item::{CatalogData, CatalogItem, EquipmentSlot, ItemId, WorldZone},
     error::{AppError, AppResult},
 };
 
@@ -53,14 +53,42 @@ impl CatalogSource for CatalogDownloader {
         &self.url
     }
 
-    async fn fetch(&self) -> AppResult<Vec<CatalogItem>> {
+    async fn fetch(&self) -> AppResult<CatalogData> {
         let response = http::get(&self.client, &self.throttle, &self.url, &[]).await?;
         let mut items = parse_catalog(&http::read_bytes(response, MAX_BODY).await?)?;
         let response = http::get(&self.client, &self.throttle, &self.equipment_url, &[]).await?;
         let equipment = parse_equipment(&http::read_bytes(response, MAX_BODY).await?)?;
         apply_equipment(&mut items, &equipment);
-        Ok(items)
+        let response = http::get(&self.client, &self.throttle, WORLD_URL, &[]).await?;
+        let zones = parse_zones(&http::read_bytes(response, MAX_BODY).await?)?;
+        Ok(CatalogData { items, zones })
     }
+}
+
+/// Area names: `formatted/world.json`, a list of `{ Index, UniqueName }` (about 90 KB).
+pub const WORLD_URL: &str =
+    "https://raw.githubusercontent.com/ao-data/ao-bin-dumps/master/formatted/world.json";
+
+#[derive(Deserialize)]
+struct RawZone {
+    #[serde(rename = "Index")]
+    index: String,
+    #[serde(rename = "UniqueName")]
+    name: String,
+}
+
+pub fn parse_zones(body: &[u8]) -> AppResult<Vec<WorldZone>> {
+    let raw: Vec<RawZone> = serde_json::from_slice(body)
+        .map_err(|e| AppError::Provider(format!("unexpected world payload: {e}")))?;
+    let zones: Vec<WorldZone> = raw
+        .into_iter()
+        .filter(|z| !z.index.trim().is_empty() && !z.name.trim().is_empty())
+        .map(|z| WorldZone { zone_id: z.index.trim().to_owned(), name: z.name.trim().to_owned() })
+        .collect();
+    if zones.is_empty() {
+        return Err(AppError::Provider("world list contains no area".into()));
+    }
+    Ok(zones)
 }
 
 #[derive(Deserialize)]
@@ -69,6 +97,8 @@ struct RawItem {
     unique_name: String,
     #[serde(rename = "LocalizedNames", default)]
     localized_names: Option<HashMap<String, String>>,
+    #[serde(rename = "Index", default)]
+    index: Option<String>,
 }
 
 fn name(names: &HashMap<String, String>, locale: &str) -> Option<String> {
@@ -98,6 +128,7 @@ pub fn parse_catalog(body: &[u8]) -> AppResult<Vec<CatalogItem>> {
             slot: None,
             two_handed: false,
             item_power: None,
+            game_index: entry.index.as_deref().and_then(|i| i.trim().parse().ok()),
         });
     }
     if items.is_empty() {
@@ -325,10 +356,19 @@ mod tests {
     async fn live_catalog_download() {
         let source = CatalogDownloader::new("Basile-dev-check").unwrap();
         let started = std::time::Instant::now();
-        let items = source.fetch().await.unwrap();
+        let data = source.fetch().await.unwrap();
+        let items = &data.items;
         let equipped = items.iter().filter(|i| i.slot.is_some()).count();
-        println!("{} items ({equipped} equipment) in {:?}", items.len(), started.elapsed());
+        let indexed = items.iter().filter(|i| i.game_index.is_some()).count();
+        println!(
+            "{} items ({equipped} equipment, {indexed} numbered), {} areas in {:?}",
+            items.len(),
+            data.zones.len(),
+            started.elapsed()
+        );
         assert!(items.len() > 10_000);
         assert!(equipped > 3_000);
+        assert!(indexed > 10_000);
+        assert!(data.zones.iter().any(|z| z.zone_id == "3007"));
     }
 }

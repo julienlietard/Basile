@@ -166,6 +166,7 @@ describe("net worth", () => {
           liquidSilver: 1_000_000,
           assetsEstimate: null,
           note: null,
+          source: "manual",
           createdAt: "2026-12-01T10:00:00.000Z",
           updatedAt: "2026-12-01T10:00:00.000Z",
         },
@@ -224,5 +225,42 @@ describe("market fee settings", () => {
     await user.type(setup, "3,25");
     await user.click(screen.getAllByRole("button", { name: "Enregistrer" })[0]!);
     await waitFor(() => expect(backend.settings.marketFees.setupFeePct).toBe(3.25));
+  });
+});
+
+describe("network capture settings", () => {
+  it("is off by default, explains Npcap when missing and saves the opt-in", async () => {
+    const backend = installFakeBackend();
+    const user = userEvent.setup();
+    renderApp("/settings");
+
+    const toggle = await screen.findByRole("checkbox", {
+      name: "Observer le trafic d'Albion sur ce PC",
+    });
+    expect(toggle).not.toBeChecked();
+    expect(
+      await screen.findByText("Npcap n'est pas installé sur cet ordinateur"),
+    ).toBeInTheDocument();
+
+    await user.click(toggle);
+    await waitFor(() => expect(backend.settings.captureEnabled).toBe(true));
+  });
+
+  it("shows that it listens once Npcap is present and capture is on", async () => {
+    installFakeBackend({ npcapAvailable: true, settings: makeSettings({ captureEnabled: true }) });
+    renderApp("/settings");
+    expect(await screen.findByText("Écoute en cours sur 1 interface réseau.")).toBeInTheDocument();
+    expect(screen.getByText("Aucun pour l'instant : lancez le jeu.")).toBeInTheDocument();
+  });
+});
+
+describe("network capture without Npcap", () => {
+  it("runs through the administrator companion and says so", async () => {
+    installFakeBackend({ npcapAvailable: false, settings: makeSettings({ captureEnabled: true }) });
+    renderApp("/settings");
+    expect(
+      await screen.findByText("Écoute en cours, sans Npcap (compagnon administrateur)."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/La capture fonctionne quand même/)).toBeInTheDocument();
   });
 });

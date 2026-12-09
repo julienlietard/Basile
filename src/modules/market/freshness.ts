@@ -31,9 +31,15 @@ export function formatAge(
   return rtf.format(Math.round(seconds / 86_400), "day");
 }
 
-/** True when the cache should be refreshed automatically when the item is opened. */
+/**
+ * How often prices shown on screen are refreshed from the community API (one request per item
+ * or build): community uploads arrive continuously, a few minutes is fresh enough.
+ */
+export const AUTO_REFRESH_MS = 3 * 60_000;
+
+/** True when cached prices are old enough to be refreshed automatically. */
 export function shouldAutoRefresh(retrievedAt: string | null, now: number = Date.now()): boolean {
   if (!retrievedAt) return true;
   const at = Date.parse(retrievedAt);
-  return Number.isNaN(at) || now - at > 10 * 60_000;
+  return Number.isNaN(at) || now - at > AUTO_REFRESH_MS;
 }

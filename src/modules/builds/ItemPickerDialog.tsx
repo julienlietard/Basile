@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/States";
 import { useItemSearch } from "@/modules/market/api";
+import { ItemIcon } from "@/modules/market/ItemIcon";
 import { itemName, tierLabel } from "@/modules/market/items";
 
 const TIERS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -20,12 +21,14 @@ function Results({
   text,
   tier,
   enchantment,
+  quality,
   onPick,
 }: {
   slot: EquipmentSlot;
   text: string;
   tier: number | null;
   enchantment: number | null;
+  quality: number;
   onPick: (item: CatalogItem) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -48,7 +51,8 @@ function Results({
             onClick={() => onPick(item)}
             className="flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors duration-(--bn-duration) hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
           >
-            <span className="tabular w-8 shrink-0 text-right font-display text-[15px] text-accent">
+            <ItemIcon itemId={item.itemId} quality={quality} size={32} />
+            <span className="tabular w-8 shrink-0 text-right font-display text-[15px] text-secondary">
               {tierLabel(item) ?? ""}
             </span>
             <span className="min-w-0 flex-1 truncate text-sm text-fg">
@@ -158,6 +162,7 @@ export function ItemPickerDialog({
               text={text}
               tier={tier}
               enchantment={enchantment}
+              quality={quality}
               onPick={(item) => onPick(item, quality)}
             />
           </div>

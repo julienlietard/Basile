@@ -13,6 +13,7 @@ const item: CatalogItem = {
   slot: "bag",
   twoHanded: false,
   itemPower: 800,
+  gameIndex: null,
 };
 
 function price(overrides: Partial<MarketPrice>): MarketPrice {
@@ -97,10 +98,10 @@ describe("freshness", () => {
     expect(formatAge(null, "fr-FR", now)).toBeNull();
   });
 
-  it("refreshes automatically only when the cache is missing or older than 10 minutes", () => {
+  it("refreshes automatically only when the cache is missing or older than 3 minutes", () => {
     expect(shouldAutoRefresh(null, now)).toBe(true);
-    expect(shouldAutoRefresh("2026-12-08T11:55:00.000Z", now)).toBe(false);
-    expect(shouldAutoRefresh("2026-12-08T11:40:00.000Z", now)).toBe(true);
+    expect(shouldAutoRefresh("2026-12-08T11:58:30.000Z", now)).toBe(false);
+    expect(shouldAutoRefresh("2026-12-08T11:55:00.000Z", now)).toBe(true);
   });
 });
 
@@ -128,5 +129,13 @@ describe("history pivot", () => {
     ]);
     expect(seriesColor("bridgewatch")).toBe("var(--bn-series-1)");
     expect(seriesColor("black_market")).toBe("var(--bn-series-8)");
+  });
+});
+
+describe("icon url", () => {
+  it("targets the local icon scheme with an encoded id", async () => {
+    const { iconUrl } = await import("./items");
+    expect(iconUrl("T4_BAG@1", 2, true)).toBe("http://bnicon.localhost/T4_BAG%401?quality=2");
+    expect(iconUrl("T4_BAG", 1, false)).toBe("bnicon://localhost/T4_BAG?quality=1");
   });
 });

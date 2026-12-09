@@ -1,10 +1,13 @@
 @import "tailwindcss";
 @import "@fontsource-variable/instrument-sans/wght.css";
-@import "@fontsource-variable/fraunces/opsz.css";
 @import "./tokens.css";
+
+/* light: applies in the light theme only (data-theme on <html>). */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
 @theme inline {
   --color-bg: var(--bn-bg);
+  --color-sidebar: var(--bn-sidebar);
   --color-surface: var(--bn-surface);
   --color-surface-raised: var(--bn-surface-raised);
   --color-surface-hover: var(--bn-surface-hover);
@@ -15,10 +18,17 @@
   --color-fg-secondary: var(--bn-fg-secondary);
   --color-fg-muted: var(--bn-fg-muted);
 
-  --color-accent: var(--bn-accent);
-  --color-accent-strong: var(--bn-accent-strong);
-  --color-accent-soft: var(--bn-accent-soft);
-  --color-on-accent: var(--bn-on-accent);
+  --color-primary: var(--bn-primary);
+  --color-primary-fill: var(--bn-primary-fill);
+  --color-primary-fill-hover: var(--bn-primary-fill-hover);
+  --color-primary-soft: var(--bn-primary-soft);
+  --color-on-primary: var(--bn-on-primary);
+  --color-secondary: var(--bn-secondary);
+  --color-secondary-strong: var(--bn-secondary-strong);
+  --color-secondary-soft: var(--bn-secondary-soft);
+  --color-info: var(--bn-info);
+  --color-info-soft: var(--bn-info-soft);
+  --color-basil: var(--bn-basil);
 
   --color-success: var(--bn-success);
   --color-success-soft: var(--bn-success-soft);
@@ -27,16 +37,30 @@
   --color-danger: var(--bn-danger);
   --color-danger-soft: var(--bn-danger-soft);
   --color-overlay: var(--bn-overlay);
+  --color-knob: var(--bn-knob);
+  --color-scenery-far: var(--bn-scenery-far);
+  --color-scenery-mid: var(--bn-scenery-mid);
+  --color-scenery-near: var(--bn-scenery-near);
+  --color-health: var(--bn-health);
+  --color-energy: var(--bn-energy);
 
   --font-sans: var(--bn-font-sans);
   --font-display: var(--bn-font-display);
 
+  --radius-chip: var(--bn-radius-chip);
   --radius-control: var(--bn-radius-control);
   --radius-panel: var(--bn-radius-panel);
 
+  --shadow-panel: var(--bn-elevation-panel);
+  --shadow-float: var(--bn-elevation-float);
+
   --ease-bn: var(--bn-ease);
-  --animate-fade-in: bn-fade-in 160ms var(--bn-ease);
-  --animate-dialog-in: bn-dialog-in 180ms var(--bn-ease);
+  --ease-spring: var(--bn-spring);
+  --animate-fade-in: bn-fade-in 200ms var(--bn-ease);
+  --animate-dialog-in: bn-dialog-in var(--bn-duration-slow) var(--bn-spring);
+  --animate-menu-in: bn-menu-in 260ms var(--bn-spring);
+  --animate-page-in: bn-page-in var(--bn-duration-slow) var(--bn-ease);
+  --animate-bubble-in: bn-bubble-in 380ms var(--bn-spring);
 }
 
 @keyframes bn-fade-in {
@@ -45,10 +69,61 @@
   }
 }
 
+/* Sheets settle in: a hint of scale and blur, like a focus pull. */
 @keyframes bn-dialog-in {
   from {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + 6px)) scale(0.985);
+    filter: blur(6px);
+    transform: translate(-50%, calc(-50% + 10px)) scale(0.96);
+  }
+}
+
+@keyframes bn-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* One movement per screen change: the new content rises a few pixels into focus. */
+@keyframes bn-page-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(8px);
+  }
+}
+
+/* The assistant's face breathes: a slow rise of a pixel, never noticeable on its own. */
+@keyframes bn-breathe {
+  50% {
+    transform: translateY(-0.7px) scale(1.015);
+  }
+}
+
+@keyframes bn-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+}
+
+/*
+ * Squircles: continuous corners where the webview supports them (Chromium 139+, WebView2).
+ * A squircle reads smaller than a circle arc of the same radius, so radii grow with it.
+ */
+@supports (corner-shape: squircle) {
+  :root {
+    --bn-radius-chip: 9px;
+    --bn-radius-control: 14px;
+    --bn-radius-panel: 26px;
+  }
+
+  .rounded-chip,
+  .rounded-control,
+  .rounded-panel,
+  [data-squircle] {
+    corner-shape: squircle;
   }
 }
 
@@ -80,27 +155,70 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--bn-accent);
+    outline: 2px solid var(--bn-primary);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: var(--bn-accent-soft);
+    background: var(--bn-primary-soft);
   }
 
-  /* Discreet scrollbars, consistent with the dark surfaces. */
+  /* Discreet scrollbars, consistent with the surfaces. */
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--bn-border) transparent;
   }
 
-  /* The display face is reserved for page titles, the wordmark and the character name. */
+  /* Display sizes: same family, set tight. */
   .font-display {
-    font-optical-sizing: auto;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.028em;
   }
 
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Page scenery: a horizon band above the title, fading out toward the content.
+ */
+.bn-scenery {
+  mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+}
+
+/* Clouds drift a few pixels and back over a minute; birds bob. Nothing else moves. */
+.bn-drift {
+  animation: bn-drift 64s ease-in-out infinite alternate;
+}
+
+.bn-glide {
+  animation: bn-glide 7s ease-in-out infinite;
+}
+
+@keyframes bn-drift {
+  to {
+    transform: translateX(-46px);
+  }
+}
+
+@keyframes bn-glide {
+  50% {
+    transform: translate(-6px, -3px);
+  }
+}
+
+/* Theme changes cross-fade instead of flashing (View Transitions, when available). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--bn-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

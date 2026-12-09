@@ -80,12 +80,38 @@ export interface AppSettings {
   defaultRegion: Region;
   activeProfileId: string | null;
   marketFees: MarketFees;
+  /** Passive observation of the game's traffic (opt-in). */
+  captureEnabled: boolean;
 }
 
 export interface SettingsPatch {
   language?: Language;
   defaultRegion?: Region;
   marketFees?: MarketFees;
+  captureEnabled?: boolean;
+}
+
+export interface CodeCount {
+  code: number;
+  count: number;
+}
+
+export interface CaptureStatus {
+  /** Npcap is installed and loadable. */
+  available: boolean;
+  running: boolean;
+  /** `npcap` (driver) or `elevated` (companion with administrator rights). */
+  mode: "npcap" | "elevated" | null;
+  devices: string[];
+  packets: number;
+  messages: number;
+  encrypted: number;
+  dropped: number;
+  lastPacketAt: string | null;
+  error: string | null;
+  errorCode: "declined" | "failed" | null;
+  topEvents: CodeCount[];
+  topOperations: CodeCount[];
 }
 
 export const WIDGET_KEYS = ["profile", "goals", "shortcuts", "data_sources"] as const;
@@ -129,6 +155,12 @@ export interface SystemInfo {
   dataDir: string;
   databasePath: string;
   logDir: string;
+  iconCacheDir: string;
+}
+
+export interface IconCacheStats {
+  files: number;
+  bytes: number;
 }
 
 export interface BackupSummary {
@@ -169,12 +201,16 @@ export interface CatalogItem {
   twoHanded: boolean;
   /** Base item power from the game data (normal quality, no mastery bonus). */
   itemPower: number | null;
+  /** Number the game uses for this item in its messages. */
+  gameIndex: number | null;
 }
 
 export interface CatalogStatus {
   itemCount: number;
   /** 0 with items means the catalogue predates equipment data: it must be updated. */
   equipmentCount: number;
+  /** 0 with items: the catalogue predates in-game numbers and must be updated. */
+  indexedCount: number;
   importedAt: string | null;
   sourceUrl: string;
 }
@@ -264,8 +300,78 @@ export interface NetWorthEntry {
   liquidSilver: number;
   assetsEstimate: number | null;
   note: string | null;
+  /** `capture`: written by Basile from the game; editing it makes it `manual`. */
+  source: "manual" | "capture";
   createdAt: string;
   updatedAt: string;
+}
+
+// ── Data read from the game (passive capture) ────────────────────────────────
+
+/** Health and energy when the character entered its current zone. */
+export interface Vitals {
+  health: number;
+  healthMax: number;
+  energy: number;
+  energyMax: number;
+}
+
+export interface CharacterGameState {
+  silver: number;
+  gold: number | null;
+  fame: number | null;
+  vitals: Vitals | null;
+  observedAt: string;
+}
+
+export interface EquippedItemView {
+  slot: EquipmentSlot;
+  gameIndex: number;
+  /** `null` when the catalogue does not know this in-game number. */
+  item: CatalogItem | null;
+}
+
+/** What the character wore the last time the game said so (empty slots left out). */
+export interface EquipmentView {
+  observedAt: string;
+  items: EquippedItemView[];
+}
+
+export interface BankItemView {
+  gameIndex: number | null;
+  quantity: number;
+  quality: number | null;
+  /** Game's estimated value of one unit; `null` for untradable items. */
+  unitValue: number | null;
+  item: CatalogItem | null;
+  totalValue: number | null;
+}
+
+export interface BankTabView {
+  tabIndex: number;
+  tabName: string | null;
+  observedAt: string;
+  /** Most valuable first. */
+  items: BankItemView[];
+  knownValue: number;
+  unknownItems: number;
+}
+
+export interface BankView {
+  zoneId: string;
+  zoneName: string | null;
+  tabs: BankTabView[];
+  knownValue: number;
+  unknownItems: number;
+}
+
+export interface GameOverview {
+  profileId: string;
+  character: CharacterGameState | null;
+  equipment: EquipmentView | null;
+  banks: BankView[];
+  bankValue: number;
+  bankUnknownItems: number;
 }
 
 export interface NetWorthInput {
@@ -387,6 +493,65 @@ export interface NewTrackInput extends TrackInput {
   initial: EntryInput | null;
 }
 
+// ── Character (official gameinfo API + local game settings) ──────────────────
+
+export interface GameCharacterHit {
+  gameId: string;
+  name: string;
+  guildName: string | null;
+  allianceName: string | null;
+  killFame: number;
+}
+
+/** Lifetime values published by the official API; `null` = not given. */
+export interface CharacterStats {
+  killFame: number | null;
+  deathFame: number | null;
+  fameRatio: number | null;
+  pveTotal: number | null;
+  pveRoyal: number | null;
+  pveOutlands: number | null;
+  pveAvalon: number | null;
+  pveHellgate: number | null;
+  pveCorrupted: number | null;
+  pveMists: number | null;
+  gatheringTotal: number | null;
+  gatheringFiber: number | null;
+  gatheringHide: number | null;
+  gatheringOre: number | null;
+  gatheringRock: number | null;
+  gatheringWood: number | null;
+  craftingTotal: number | null;
+  fishingFame: number | null;
+  farmingFame: number | null;
+  crystalLeague: number | null;
+}
+
+export interface CharacterSnapshot {
+  id: string;
+  profileId: string;
+  gameId: string;
+  provider: string;
+  guildName: string | null;
+  allianceName: string | null;
+  stats: CharacterStats;
+  sourceTime: string | null;
+  retrievedAt: string;
+}
+
+export interface CharacterOverview {
+  profileId: string;
+  gameId: string | null;
+  /** Oldest first. */
+  snapshots: CharacterSnapshot[];
+  syncedAt: string | null;
+}
+
+export interface DetectedCharacter {
+  name: string;
+  profileId: string | null;
+}
+
 export type AppErrorCode =
   | "validation"
   | "not_found"
@@ -420,6 +585,14 @@ export interface Commands {
   get_system_info: { args: Record<string, never>; result: SystemInfo };
   export_backup: { args: { path: string }; result: BackupSummary };
   import_backup: { args: { path: string }; result: BackupSummary };
+  get_icon_cache_stats: { args: Record<string, never>; result: IconCacheStats };
+  get_capture_status: { args: Record<string, never>; result: CaptureStatus };
+  get_game_overview: { args: { profileId: string }; result: GameOverview };
+  get_character_overview: { args: { profileId: string }; result: CharacterOverview };
+  sync_character: { args: { profileId: string }; result: CharacterOverview };
+  search_game_characters: { args: { region: Region; name: string }; result: GameCharacterHit[] };
+  detect_local_characters: { args: Record<string, never>; result: DetectedCharacter[] };
+  clear_icon_cache: { args: Record<string, never>; result: IconCacheStats };
   get_catalog_status: { args: Record<string, never>; result: CatalogStatus };
   import_catalog: { args: Record<string, never>; result: CatalogStatus };
   search_items: { args: { query: ItemSearch }; result: CatalogItem[] };

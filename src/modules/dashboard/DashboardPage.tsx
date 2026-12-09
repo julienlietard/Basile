@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/States";
 import { useUiStore } from "@/core/stores/ui";
+import { CharacterHero } from "@/modules/character/CharacterHero";
+import { DetectedCharacters } from "@/modules/character/DetectedCharacters";
 import { useActiveProfile } from "@/modules/profile/api";
 import { useDashboardWidgets } from "./api";
 import { CustomizeDialog } from "./CustomizeDialog";
@@ -23,23 +25,6 @@ function Widget({ widgetKey, profile }: { widgetKey: WidgetKey; profile: Profile
     case "data_sources":
       return <DataSourcesWidget />;
   }
-}
-
-function Hero({ profile }: { profile: Profile }) {
-  const { t } = useTranslation();
-  const details = [t(`regions.${profile.region}`), profile.guildName].filter(Boolean).join(", ");
-  return (
-    <div className="min-w-0 flex-1">
-      <p className="text-[13px] text-fg-muted">{t("dashboard.title")}</p>
-      <h1
-        className="mt-1 truncate font-display text-[44px] leading-[1.05] font-medium text-fg"
-        data-selectable
-      >
-        {profile.characterName}
-      </h1>
-      <p className="mt-2 text-sm text-fg-secondary">{details}</p>
-    </div>
-  );
 }
 
 function Welcome() {
@@ -60,6 +45,7 @@ function Welcome() {
       <p className="mt-2 max-w-[56ch] text-[15px] text-fg-secondary">
         {t("dashboard.welcomeBody")}
       </p>
+      <DetectedCharacters className="mt-6 max-w-2xl" />
       <Button
         variant="primary"
         className="mt-6"
@@ -99,8 +85,8 @@ export function DashboardPage() {
 
   return (
     <Page>
-      <div className="flex flex-wrap items-end gap-4 pb-8">
-        {profile ? <Hero profile={profile} /> : <div className="flex-1" />}
+      <div className="flex flex-wrap items-start gap-4 pb-8">
+        {profile ? <CharacterHero profile={profile} /> : <div className="flex-1" />}
         <Button variant="ghost" onClick={() => setCustomizing(true)}>
           <LayoutGrid />
           {t("dashboard.customize")}

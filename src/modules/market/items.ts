@@ -59,3 +59,16 @@ export function lastRetrieved(prices: MarketPrice[]): string | null {
   for (const p of prices) if (latest === null || p.retrievedAt > latest) latest = p.retrievedAt;
   return latest;
 }
+
+/**
+ * Address of an item icon on the local `bnicon` scheme (see `src-tauri/src/lib.rs`).
+ * Tauri exposes custom schemes as `http://<scheme>.localhost/` on Windows.
+ */
+export function iconUrl(
+  itemId: string,
+  quality = 1,
+  windows: boolean = typeof navigator !== "undefined" && navigator.userAgent.includes("Windows"),
+): string {
+  const path = `${encodeURIComponent(itemId)}?quality=${quality}`;
+  return windows ? `http://bnicon.localhost/${path}` : `bnicon://localhost/${path}`;
+}

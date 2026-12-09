@@ -10,6 +10,9 @@ import type {
   BuildCost,
   BuildInput,
   CatalogItem,
+  CharacterSnapshot,
+  CharacterStats,
+  GameOverview,
   DashboardWidget,
   DataSource,
   Goal,
@@ -50,6 +53,14 @@ export interface FakeState {
   remoteBuildPrices:
     Record<string, MarketPrice[]> | { code: string; message: string; retryAfterSecs?: number };
   tracks: ProgressionTrack[];
+  /** Names found in the game's local settings. */
+  detected: string[];
+  /** What the official API returns for a character name, or an error payload to throw. */
+  officialCharacters: Record<string, CharacterStats & { guildName?: string | null }>;
+  officialError: { code: string; message: string } | null;
+  snapshots: Record<string, CharacterSnapshot[]>;
+  npcapAvailable: boolean;
+  gameOverview: GameOverview | null;
   calls: { cmd: string; args: unknown }[];
 }
 
@@ -96,6 +107,7 @@ export function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings 
     defaultRegion: "europe",
     activeProfileId: null,
     marketFees: { premium: true, salesTaxPremiumPct: 4, salesTaxStandardPct: 8, setupFeePct: 2.5 },
+    captureEnabled: false,
     ...overrides,
   };
 }
@@ -132,285 +144,408 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
     builds: [],
     remoteBuildPrices: {},
     tracks: [],
+    detected: [],
+    officialCharacters: {},
+    officialError: null,
+    snapshots: {},
+    npcapAvailable: false,
+    gameOverview: null,
     calls: [],
     ...initial,
   };
 
-  mockIPC((cmd, payload) => {
-    const args = (payload ?? {}) as Record<string, unknown>;
-    state.calls.push({ cmd, args });
-    switch (cmd) {
-      case "list_profiles":
-        return [...state.profiles];
-      case "create_profile": {
-        const p = makeProfile({ ...(args.input as ProfileInput) });
-        state.profiles.push(p);
-        if (!state.settings.activeProfileId) state.settings.activeProfileId = p.id;
-        return p;
-      }
-      case "update_profile": {
-        const i = state.profiles.findIndex((p) => p.id === args.id);
-        if (i < 0) throw { code: "not_found", message: "profile not found" };
-        const updated = { ...state.profiles[i]!, ...(args.input as ProfileInput) };
-        state.profiles[i] = updated;
-        return updated;
-      }
-      case "delete_profile":
-        state.profiles = state.profiles.filter((p) => p.id !== args.id);
-        state.goals = state.goals.filter((g) => g.profileId !== args.id);
-        if (state.settings.activeProfileId === args.id)
-          state.settings.activeProfileId = state.profiles[0]?.id ?? null;
-        return null;
-      case "get_settings":
-        return { ...state.settings };
-      case "update_settings":
-        state.settings = { ...state.settings, ...(args.patch as SettingsPatch) };
-        return { ...state.settings };
-      case "set_active_profile":
-        state.settings.activeProfileId = args.profileId as string | null;
-        return { ...state.settings };
-      case "list_goals":
-        return state.goals.filter((g) => g.profileId === args.profileId);
-      case "create_goal": {
-        const input = args.input as GoalInput;
-        const g = makeGoal(args.profileId as string, {
-          ...input,
-          progressCurrent:
-            input.progressTarget !== null && input.progressCurrent === null
-              ? 0
-              : input.progressCurrent,
-        });
-        state.goals.push(g);
-        return g;
-      }
-      case "update_goal": {
-        const i = state.goals.findIndex((g) => g.id === args.id);
-        const updated = { ...state.goals[i]!, ...(args.input as GoalInput) };
-        state.goals[i] = updated;
-        return updated;
-      }
-      case "set_goal_status": {
-        const i = state.goals.findIndex((g) => g.id === args.id);
-        const status = args.status as GoalStatus;
-        const updated = {
-          ...state.goals[i]!,
-          status,
-          completedAt: status === "completed" ? NOW : null,
-        };
-        state.goals[i] = updated;
-        return updated;
-      }
-      case "delete_goal":
-        state.goals = state.goals.filter((g) => g.id !== args.id);
-        return null;
-      case "get_dashboard_widgets":
-        return [...state.widgets];
-      case "save_dashboard_layout":
-        state.widgets = (args.layout as WidgetLayoutEntry[]).map((w, position) => ({
-          ...w,
-          position,
-        }));
-        return [...state.widgets];
-      case "list_data_sources":
-        return [...state.dataSources];
-      case "get_system_info":
-        return {
-          appVersion: "0.1.0",
-          dataDir: "C:\\data",
-          databasePath: "C:\\data\\basile.db",
-          logDir: "C:\\logs",
-        };
-      case "get_catalog_status":
-        return catalogStatus(state);
-      case "import_catalog":
-        // A real import brings slots: an empty or pre-slots catalogue becomes the sample one.
-        if (!state.catalog.some((i) => i.slot !== null)) state.catalog = sampleCatalog();
-        state.catalogImportedAt = NOW;
-        return catalogStatus(state);
-      case "search_items": {
-        const q = args.query as ItemSearch;
-        const words = q.text.toLowerCase().split(/\s+/).filter(Boolean);
-        const seen = new Set<string>();
-        return state.catalog.filter((i) => {
-          const text = `${i.nameFr ?? ""} ${i.nameEn ?? ""} ${i.itemId}`.toLowerCase();
-          const ok =
-            words.every((w) => text.includes(w)) &&
-            (q.tier == null || i.tier === q.tier) &&
-            (q.enchantment == null || i.enchantment === q.enchantment) &&
-            (q.slot == null || i.slot === q.slot) &&
-            !seen.has(i.baseId);
-          if (ok) seen.add(i.baseId);
-          return ok;
-        });
-      }
-      case "get_item": {
-        const item = state.catalog.find((i) => i.itemId === args.itemId);
-        if (!item) throw { code: "not_found", message: "item not found" };
-        return { item, variants: state.catalog.filter((i) => i.baseId === item.baseId) };
-      }
-      case "get_cached_prices": {
-        const key = `${String(args.region)}:${String(args.itemId)}`;
-        return (
-          state.prices[key] ?? {
+  mockIPC(
+    (cmd, payload) => {
+      const args = (payload ?? {}) as Record<string, unknown>;
+      state.calls.push({ cmd, args });
+      switch (cmd) {
+        case "list_profiles":
+          return [...state.profiles];
+        case "create_profile": {
+          const p = makeProfile({ ...(args.input as ProfileInput) });
+          state.profiles.push(p);
+          if (!state.settings.activeProfileId) state.settings.activeProfileId = p.id;
+          return p;
+        }
+        case "update_profile": {
+          const i = state.profiles.findIndex((p) => p.id === args.id);
+          if (i < 0) throw { code: "not_found", message: "profile not found" };
+          const updated = { ...state.profiles[i]!, ...(args.input as ProfileInput) };
+          state.profiles[i] = updated;
+          return updated;
+        }
+        case "delete_profile":
+          state.profiles = state.profiles.filter((p) => p.id !== args.id);
+          state.goals = state.goals.filter((g) => g.profileId !== args.id);
+          if (state.settings.activeProfileId === args.id)
+            state.settings.activeProfileId = state.profiles[0]?.id ?? null;
+          return null;
+        case "get_settings":
+          return { ...state.settings };
+        case "update_settings":
+          state.settings = { ...state.settings, ...(args.patch as SettingsPatch) };
+          return { ...state.settings };
+        case "set_active_profile":
+          state.settings.activeProfileId = args.profileId as string | null;
+          return { ...state.settings };
+        case "list_goals":
+          return state.goals.filter((g) => g.profileId === args.profileId);
+        case "create_goal": {
+          const input = args.input as GoalInput;
+          const g = makeGoal(args.profileId as string, {
+            ...input,
+            progressCurrent:
+              input.progressTarget !== null && input.progressCurrent === null
+                ? 0
+                : input.progressCurrent,
+          });
+          state.goals.push(g);
+          return g;
+        }
+        case "update_goal": {
+          const i = state.goals.findIndex((g) => g.id === args.id);
+          const updated = { ...state.goals[i]!, ...(args.input as GoalInput) };
+          state.goals[i] = updated;
+          return updated;
+        }
+        case "set_goal_status": {
+          const i = state.goals.findIndex((g) => g.id === args.id);
+          const status = args.status as GoalStatus;
+          const updated = {
+            ...state.goals[i]!,
+            status,
+            completedAt: status === "completed" ? NOW : null,
+          };
+          state.goals[i] = updated;
+          return updated;
+        }
+        case "delete_goal":
+          state.goals = state.goals.filter((g) => g.id !== args.id);
+          return null;
+        case "get_dashboard_widgets":
+          return [...state.widgets];
+        case "save_dashboard_layout":
+          state.widgets = (args.layout as WidgetLayoutEntry[]).map((w, position) => ({
+            ...w,
+            position,
+          }));
+          return [...state.widgets];
+        case "list_data_sources":
+          return [...state.dataSources];
+        case "detect_local_characters":
+          return state.detected.map((name) => ({
+            name,
+            profileId:
+              state.profiles.find((p) => p.characterName.toLowerCase() === name.toLowerCase())
+                ?.id ?? null,
+          }));
+        case "get_character_overview":
+          return characterOverview(state, args.profileId as string);
+        case "sync_character": {
+          const profile = state.profiles.find((p) => p.id === args.profileId);
+          if (!profile) throw { code: "not_found", message: "profile not found" };
+          if (state.officialError) throw state.officialError;
+          const official = state.officialCharacters[profile.characterName];
+          if (!official) throw { code: "not_found", message: "game_character not found" };
+          const { guildName = null, ...stats } = official;
+          const list = state.snapshots[profile.id] ?? [];
+          list.push({
+            id: id(),
+            profileId: profile.id,
+            gameId: `game-${profile.characterName}`,
+            provider: "albion_gameinfo",
+            guildName,
+            allianceName: null,
+            stats,
+            sourceTime: NOW,
+            retrievedAt: new Date().toISOString(),
+          });
+          state.snapshots[profile.id] = list;
+          state.profiles = state.profiles.map((p) =>
+            p.id === profile.id
+              ? {
+                  ...p,
+                  externalCharacterId: `game-${profile.characterName}`,
+                  guildName,
+                  dataOrigin: "albion_gameinfo",
+                }
+              : p,
+          );
+          return characterOverview(state, profile.id);
+        }
+        case "get_game_overview":
+          return (
+            state.gameOverview ?? {
+              profileId: args.profileId as string,
+              character: null,
+              equipment: null,
+              banks: [],
+              bankValue: 0,
+              bankUnknownItems: 0,
+            }
+          );
+        case "get_capture_status":
+          return {
+            available: state.npcapAvailable,
+            running: state.settings.captureEnabled,
+            mode: !state.settings.captureEnabled
+              ? null
+              : state.npcapAvailable
+                ? "npcap"
+                : "elevated",
+            devices: state.settings.captureEnabled && state.npcapAvailable ? ["Ethernet"] : [],
+            packets: 0,
+            messages: 0,
+            encrypted: 0,
+            dropped: 0,
+            lastPacketAt: null,
+            error: null,
+            errorCode: null,
+            topEvents: [],
+            topOperations: [],
+          };
+        case "get_icon_cache_stats":
+          return { files: 0, bytes: 0 };
+        case "clear_icon_cache":
+          return { files: 0, bytes: 0 };
+        case "get_system_info":
+          return {
+            appVersion: "0.1.0",
+            dataDir: "C:\\data",
+            databasePath: "C:\\data\\basile.db",
+            logDir: "C:\\logs",
+            iconCacheDir: "C:\\cache\\icons",
+          };
+        case "get_catalog_status":
+          return catalogStatus(state);
+        case "import_catalog":
+          // A real import brings slots: an empty or pre-slots catalogue becomes the sample one.
+          if (!state.catalog.some((i) => i.slot !== null)) state.catalog = sampleCatalog();
+          state.catalogImportedAt = NOW;
+          return catalogStatus(state);
+        case "search_items": {
+          const q = args.query as ItemSearch;
+          const words = q.text.toLowerCase().split(/\s+/).filter(Boolean);
+          const seen = new Set<string>();
+          return state.catalog.filter((i) => {
+            const text = `${i.nameFr ?? ""} ${i.nameEn ?? ""} ${i.itemId}`.toLowerCase();
+            const ok =
+              words.every((w) => text.includes(w)) &&
+              (q.tier == null || i.tier === q.tier) &&
+              (q.enchantment == null || i.enchantment === q.enchantment) &&
+              (q.slot == null || i.slot === q.slot) &&
+              !seen.has(i.baseId);
+            if (ok) seen.add(i.baseId);
+            return ok;
+          });
+        }
+        case "get_item": {
+          const item = state.catalog.find((i) => i.itemId === args.itemId);
+          if (!item) throw { code: "not_found", message: "item not found" };
+          return { item, variants: state.catalog.filter((i) => i.baseId === item.baseId) };
+        }
+        case "get_cached_prices": {
+          const key = `${String(args.region)}:${String(args.itemId)}`;
+          return (
+            state.prices[key] ?? {
+              itemId: args.itemId as string,
+              region: args.region as Region,
+              prices: [],
+            }
+          );
+        }
+        case "refresh_prices": {
+          if (!Array.isArray(state.remotePrices)) throw state.remotePrices;
+          const key = `${String(args.region)}:${String(args.itemId)}`;
+          const result: ItemPrices = {
             itemId: args.itemId as string,
             region: args.region as Region,
-            prices: [],
-          }
-        );
-      }
-      case "refresh_prices": {
-        if (!Array.isArray(state.remotePrices)) throw state.remotePrices;
-        const key = `${String(args.region)}:${String(args.itemId)}`;
-        const result: ItemPrices = {
-          itemId: args.itemId as string,
-          region: args.region as Region,
-          prices: state.remotePrices,
-        };
-        state.prices[key] = result;
-        return result;
-      }
-      case "get_cached_history":
-      case "refresh_history": {
-        const key = `${String(args.region)}:${String(args.itemId)}:${String(args.quality)}`;
-        const cached = state.history[key];
-        if (cached) return cached;
-        const empty: ItemHistory = {
-          itemId: args.itemId as string,
-          region: args.region as Region,
-          quality: args.quality as number,
-          timeScale: "24",
-          series: [],
-          retrievedAt: cmd === "refresh_history" ? NOW : null,
-        };
-        if (cmd === "refresh_history") state.history[key] = empty;
-        return empty;
-      }
-      case "list_net_worth":
-        return state.netWorth
-          .filter((e) => e.profileId === args.profileId)
-          .sort((a, b) => a.recordedOn.localeCompare(b.recordedOn));
-      case "create_net_worth": {
-        const entry: NetWorthEntry = {
-          id: id(),
-          profileId: args.profileId as string,
-          ...(args.input as NetWorthInput),
-          createdAt: NOW,
-          updatedAt: NOW,
-        };
-        state.netWorth.push(entry);
-        return entry;
-      }
-      case "update_net_worth": {
-        const i = state.netWorth.findIndex((e) => e.id === args.id);
-        if (i < 0) throw { code: "not_found", message: "entry not found" };
-        const updated = { ...state.netWorth[i]!, ...(args.input as NetWorthInput) };
-        state.netWorth[i] = updated;
-        return updated;
-      }
-      case "delete_net_worth":
-        state.netWorth = state.netWorth.filter((e) => e.id !== args.id);
-        return null;
-      case "list_builds":
-        return [...state.builds]
-          .map((b) => withItems(state, b))
-          .sort(
-            (a, b) =>
-              Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt),
-          );
-      case "get_build":
-        return withItems(state, findBuild(state, args.id));
-      case "create_build": {
-        const build = buildFrom(args.input as BuildInput, { id: id(), favorite: false });
-        state.builds.push(build);
-        return withItems(state, build);
-      }
-      case "update_build": {
-        const old = findBuild(state, args.id);
-        const updated = buildFrom(args.input as BuildInput, old, nextTime());
-        state.builds = state.builds.map((b) => (b.id === old.id ? updated : b));
-        return withItems(state, updated);
-      }
-      case "duplicate_build": {
-        const source = findBuild(state, args.id);
-        const copy = { ...source, id: id(), name: args.name as string, favorite: false };
-        state.builds.push(copy);
-        return withItems(state, copy);
-      }
-      case "set_build_favorite": {
-        const b = findBuild(state, args.id);
-        b.favorite = args.favorite as boolean;
-        return withItems(state, b);
-      }
-      case "delete_build":
-        findBuild(state, args.id);
-        state.builds = state.builds.filter((b) => b.id !== args.id);
-        return null;
-      case "get_build_cost":
-        return estimate(state, findBuild(state, args.id), args.region as Region);
-      case "refresh_build_cost": {
-        const build = findBuild(state, args.id);
-        const remote = state.remoteBuildPrices;
-        if ("code" in remote && typeof remote.code === "string") throw remote;
-        const byItem = remote as Record<string, MarketPrice[]>;
-        for (const s of build.slots) {
-          const found = byItem[s.itemId];
-          if (found) {
-            state.prices[`${String(args.region)}:${s.itemId}`] = {
-              itemId: s.itemId,
-              region: args.region as Region,
-              prices: found,
-            };
-          }
+            prices: state.remotePrices,
+          };
+          state.prices[key] = result;
+          return result;
         }
-        return estimate(state, build, args.region as Region);
+        case "get_cached_history":
+        case "refresh_history": {
+          const key = `${String(args.region)}:${String(args.itemId)}:${String(args.quality)}`;
+          const cached = state.history[key];
+          if (cached) return cached;
+          const empty: ItemHistory = {
+            itemId: args.itemId as string,
+            region: args.region as Region,
+            quality: args.quality as number,
+            timeScale: "24",
+            series: [],
+            retrievedAt: cmd === "refresh_history" ? NOW : null,
+          };
+          if (cmd === "refresh_history") state.history[key] = empty;
+          return empty;
+        }
+        case "list_net_worth":
+          return state.netWorth
+            .filter((e) => e.profileId === args.profileId)
+            .sort((a, b) => a.recordedOn.localeCompare(b.recordedOn));
+        case "create_net_worth": {
+          const entry: NetWorthEntry = {
+            id: id(),
+            profileId: args.profileId as string,
+            ...(args.input as NetWorthInput),
+            source: "manual",
+            createdAt: NOW,
+            updatedAt: NOW,
+          };
+          state.netWorth.push(entry);
+          return entry;
+        }
+        case "update_net_worth": {
+          const i = state.netWorth.findIndex((e) => e.id === args.id);
+          if (i < 0) throw { code: "not_found", message: "entry not found" };
+          const updated = { ...state.netWorth[i]!, ...(args.input as NetWorthInput) };
+          state.netWorth[i] = updated;
+          return updated;
+        }
+        case "delete_net_worth":
+          state.netWorth = state.netWorth.filter((e) => e.id !== args.id);
+          return null;
+        case "list_builds":
+          return [...state.builds]
+            .map((b) => withItems(state, b))
+            .sort(
+              (a, b) =>
+                Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt),
+            );
+        case "get_build":
+          return withItems(state, findBuild(state, args.id));
+        case "create_build": {
+          const build = buildFrom(args.input as BuildInput, { id: id(), favorite: false });
+          state.builds.push(build);
+          return withItems(state, build);
+        }
+        case "update_build": {
+          const old = findBuild(state, args.id);
+          const updated = buildFrom(args.input as BuildInput, old, nextTime());
+          state.builds = state.builds.map((b) => (b.id === old.id ? updated : b));
+          return withItems(state, updated);
+        }
+        case "duplicate_build": {
+          const source = findBuild(state, args.id);
+          const copy = { ...source, id: id(), name: args.name as string, favorite: false };
+          state.builds.push(copy);
+          return withItems(state, copy);
+        }
+        case "set_build_favorite": {
+          const b = findBuild(state, args.id);
+          b.favorite = args.favorite as boolean;
+          return withItems(state, b);
+        }
+        case "delete_build":
+          findBuild(state, args.id);
+          state.builds = state.builds.filter((b) => b.id !== args.id);
+          return null;
+        case "get_build_cost":
+          return estimate(state, findBuild(state, args.id), args.region as Region);
+        case "refresh_build_cost": {
+          const build = findBuild(state, args.id);
+          const remote = state.remoteBuildPrices;
+          if ("code" in remote && typeof remote.code === "string") throw remote;
+          const byItem = remote as Record<string, MarketPrice[]>;
+          for (const s of build.slots) {
+            const found = byItem[s.itemId];
+            if (found) {
+              state.prices[`${String(args.region)}:${s.itemId}`] = {
+                itemId: s.itemId,
+                region: args.region as Region,
+                prices: found,
+              };
+            }
+          }
+          return estimate(state, build, args.region as Region);
+        }
+        case "list_progression":
+          return state.tracks.filter((t) => t.profileId === args.profileId);
+        case "create_progression_track": {
+          const input = args.input as NewTrackInput;
+          const trackId = id();
+          const track: ProgressionTrack = {
+            id: trackId,
+            profileId: args.profileId as string,
+            name: input.name.trim(),
+            kind: input.kind,
+            targetLevel: input.targetLevel,
+            notes: input.notes,
+            entries: input.initial ? [entryFrom(trackId, input.initial)] : [],
+            createdAt: NOW,
+            updatedAt: NOW,
+          };
+          state.tracks.push(track);
+          return track;
+        }
+        case "update_progression_track": {
+          const t = findTrack(state, args.id);
+          Object.assign(t, args.input as TrackInput);
+          return t;
+        }
+        case "delete_progression_track":
+          findTrack(state, args.id);
+          state.tracks = state.tracks.filter((t) => t.id !== args.id);
+          return null;
+        case "add_progression_entry": {
+          const t = findTrack(state, args.trackId);
+          t.entries = [...t.entries, entryFrom(t.id, args.input as EntryInput)].sort((a, b) =>
+            a.recordedOn.localeCompare(b.recordedOn),
+          );
+          return t;
+        }
+        case "delete_progression_entry": {
+          const t = state.tracks.find((x) => x.entries.some((e) => e.id === args.id));
+          if (!t) throw { code: "not_found", message: "entry not found" };
+          t.entries = t.entries.filter((e) => e.id !== args.id);
+          return t;
+        }
+        default:
+          throw { code: "unknown", message: `unmocked command ${cmd}` };
       }
-      case "list_progression":
-        return state.tracks.filter((t) => t.profileId === args.profileId);
-      case "create_progression_track": {
-        const input = args.input as NewTrackInput;
-        const trackId = id();
-        const track: ProgressionTrack = {
-          id: trackId,
-          profileId: args.profileId as string,
-          name: input.name.trim(),
-          kind: input.kind,
-          targetLevel: input.targetLevel,
-          notes: input.notes,
-          entries: input.initial ? [entryFrom(trackId, input.initial)] : [],
-          createdAt: NOW,
-          updatedAt: NOW,
-        };
-        state.tracks.push(track);
-        return track;
-      }
-      case "update_progression_track": {
-        const t = findTrack(state, args.id);
-        Object.assign(t, args.input as TrackInput);
-        return t;
-      }
-      case "delete_progression_track":
-        findTrack(state, args.id);
-        state.tracks = state.tracks.filter((t) => t.id !== args.id);
-        return null;
-      case "add_progression_entry": {
-        const t = findTrack(state, args.trackId);
-        t.entries = [...t.entries, entryFrom(t.id, args.input as EntryInput)].sort((a, b) =>
-          a.recordedOn.localeCompare(b.recordedOn),
-        );
-        return t;
-      }
-      case "delete_progression_entry": {
-        const t = state.tracks.find((x) => x.entries.some((e) => e.id === args.id));
-        if (!t) throw { code: "not_found", message: "entry not found" };
-        t.entries = t.entries.filter((e) => e.id !== args.id);
-        return t;
-      }
-      default:
-        throw { code: "unknown", message: `unmocked command ${cmd}` };
-    }
-  });
+    },
+    { shouldMockEvents: true },
+  );
 
   return state;
+}
+
+function characterOverview(state: FakeState, profileId: string) {
+  const snapshots = state.snapshots[profileId] ?? [];
+  return {
+    profileId,
+    gameId: snapshots.at(-1)?.gameId ?? null,
+    snapshots,
+    syncedAt: snapshots.at(-1)?.retrievedAt ?? null,
+  };
+}
+
+export function makeStats(overrides: Partial<CharacterStats> = {}): CharacterStats {
+  return {
+    killFame: null,
+    deathFame: null,
+    fameRatio: null,
+    pveTotal: null,
+    pveRoyal: null,
+    pveOutlands: null,
+    pveAvalon: null,
+    pveHellgate: null,
+    pveCorrupted: null,
+    pveMists: null,
+    gatheringTotal: null,
+    gatheringFiber: null,
+    gatheringHide: null,
+    gatheringOre: null,
+    gatheringRock: null,
+    gatheringWood: null,
+    craftingTotal: null,
+    fishingFame: null,
+    farmingFame: null,
+    crystalLeague: null,
+    ...overrides,
+  };
 }
 
 let clock = 0;
@@ -523,6 +658,7 @@ export function sampleCatalog(): CatalogItem[] {
     slot: "bag",
     twoHanded: false,
     itemPower: 700 + enchantment * 100,
+    gameIndex: null,
   });
   return [
     bag(0),
@@ -537,6 +673,7 @@ export function sampleCatalog(): CatalogItem[] {
       slot: "main_hand",
       twoHanded: true,
       itemPower: 1400,
+      gameIndex: null,
     },
   ];
 }
@@ -559,6 +696,7 @@ export function equipmentCatalog(): CatalogItem[] {
     slot,
     twoHanded: false,
     itemPower,
+    gameIndex: null,
   });
   return [
     ...sampleCatalog(),

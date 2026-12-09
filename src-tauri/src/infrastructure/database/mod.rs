@@ -2,8 +2,10 @@
 
 pub mod build_repo;
 pub mod catalog_repo;
+pub mod character_repo;
 pub mod dashboard_repo;
 pub mod data_source_repo;
+pub mod game_repo;
 pub mod goal_repo;
 pub mod market_repo;
 pub mod net_worth_repo;

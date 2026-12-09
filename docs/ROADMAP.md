@@ -43,9 +43,29 @@ Remaining / to verify:
       `localization.json`. Notes field meanwhile. Could be done with a streaming parser later.
 - [ ] Item power shown is the base value (normal quality, no mastery bonus): no official formula
       is applied for quality or average item power.
-- [ ] Item icons (official render service) not used: it would load remote images in the webview.
+- [x] Item icons from the official render service, through a local disk cache (Market, Builds).
 - [ ] Visual check of the new screens in the running app (startup and migration verified; screens
       covered by UI tests only).
+
+## Automatic player data (owner priority, before phase 4)
+Goal: nothing typed by hand while Albion runs. Order: official API, community API, passive local
+observation (see `DATA_SOURCES.md`, Compliance).
+
+- [x] Increment A: character names read from the game's settings on this PC, one-click profile;
+      official gameinfo API synchronised automatically (guild, alliance, lifetime fame, history).
+- [ ] Increment B: passive network capture (Npcap): silver, inventory, banks, loot, reputation,
+      current zone; event decoding tested on recorded real traffic.
+  - [x] B1: Npcap loaded at run time, read-only capture on the game's ports, Photon decoder,
+        opt-in setting with live status, development recorder.
+  - [x] B2: event codes mapped on real traffic: purse (silver, gold), items with the game's
+        estimated value, banks (zone, tabs, content). Capture also works without Npcap through an
+        elevated companion.
+- [x] Increment C (first part): automatic daily net worth entry (purse + banks), banks shown per
+      city with item names, visuals and values.
+- [ ] Not possible so far: destiny board (nothing readable). To observe: fame gains, inventory
+      of the character itself, guild bank.
+- [ ] Increment C: use the captured data (net worth filled automatically, inventory value with
+      market prices, fame per session).
 
 ## Phase 4 — Island & crafting
 Island setup, plots and buildings, crops and animals, yields, focus, crafting/refining simulator.

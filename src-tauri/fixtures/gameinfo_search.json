@@ -1,0 +1,37 @@
+{
+  "guilds": [],
+  "players": [
+    {
+      "Id": "TestPlayerId0000000000",
+      "Name": "Basilus",
+      "GuildId": "",
+      "GuildName": "",
+      "AllianceId": "",
+      "AllianceName": "",
+      "Avatar": "",
+      "AvatarRing": "",
+      "KillFame": 233837,
+      "DeathFame": 240929,
+      "FameRatio": 0.97,
+      "totalKills": null,
+      "gvgKills": null,
+      "gvgWon": null
+    },
+    {
+      "Id": "OtherPlayerId000000000",
+      "Name": "Basilus2",
+      "GuildId": "",
+      "GuildName": "",
+      "AllianceId": "",
+      "AllianceName": "",
+      "Avatar": "",
+      "AvatarRing": "",
+      "KillFame": 10,
+      "DeathFame": 240929,
+      "FameRatio": 0.97,
+      "totalKills": null,
+      "gvgKills": null,
+      "gvgWon": null
+    }
+  ]
+}

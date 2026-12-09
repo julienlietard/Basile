@@ -5,10 +5,10 @@ interface ProgressProps {
   value: number;
   label: string;
   className?: string;
-  tone?: "accent" | "success";
+  tone?: "primary" | "success";
 }
 
-export function Progress({ value, label, className, tone = "accent" }: ProgressProps) {
+export function Progress({ value, label, className, tone = "primary" }: ProgressProps) {
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
     <div
@@ -22,7 +22,7 @@ export function Progress({ value, label, className, tone = "accent" }: ProgressP
       <div
         className={cn(
           "h-full rounded-full transition-[width] duration-300 ease-bn",
-          tone === "success" ? "bg-success" : "bg-accent",
+          tone === "success" ? "bg-success" : "bg-primary",
         )}
         style={{ width: `${percent}%` }}
       />

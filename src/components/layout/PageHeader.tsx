@@ -19,5 +19,9 @@ export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
 }
 
 export function Page({ children }: { children: ReactNode }) {
-  return <div className="mx-auto w-full max-w-(--bn-content-max) px-10 pt-9 pb-14">{children}</div>;
+  return (
+    <div className="mx-auto w-full max-w-(--bn-content-max) px-10 pt-[calc(var(--bn-scenery-height)-36px)] pb-14">
+      {children}
+    </div>
+  );
 }

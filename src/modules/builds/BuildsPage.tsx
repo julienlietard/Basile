@@ -17,6 +17,7 @@ import { Field, Input, Select } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/States";
 import { formatAge } from "@/modules/market/freshness";
+import { ItemIcon } from "@/modules/market/ItemIcon";
 import { itemName, tierLabel } from "@/modules/market/items";
 import { useBuilds } from "./api";
 import { BuildMenu, FavoriteButton } from "./BuildActions";
@@ -29,6 +30,14 @@ function BuildRow({ build }: { build: Build }) {
   return (
     <li className="flex items-center gap-3 border-t border-line-subtle px-3 py-3 first:border-t-0">
       <FavoriteButton build={build} />
+      {weapon ? (
+        <ItemIcon itemId={weapon.itemId} quality={weapon.quality} size={44} />
+      ) : (
+        <span
+          aria-hidden
+          className="size-11 shrink-0 rounded-control border border-dashed border-line"
+        />
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <Link
@@ -37,7 +46,7 @@ function BuildRow({ build }: { build: Build }) {
           >
             {build.name}
           </Link>
-          <Badge tone="accent">{t(`builds.contents.${build.content}`)}</Badge>
+          <Badge tone="secondary">{t(`builds.contents.${build.content}`)}</Badge>
           {build.groupSize && <Badge>{t(`builds.groups.${build.groupSize}`)}</Badge>}
           {build.tags.map((tag) => (
             <Badge key={tag}>{tag}</Badge>
@@ -47,7 +56,7 @@ function BuildRow({ build }: { build: Build }) {
           {weapon ? (
             <>
               {weapon.item && tierLabel(weapon.item) && (
-                <span className="tabular mr-1.5 font-display text-accent">
+                <span className="tabular mr-1.5 font-display text-secondary">
                   {tierLabel(weapon.item)}
                 </span>
               )}
@@ -172,7 +181,7 @@ export function BuildsPage() {
             <label className="flex h-9 items-center gap-2 text-[13px] text-fg-secondary">
               <input
                 type="checkbox"
-                className="size-4 accent-(--bn-accent)"
+                className="size-4 accent-(--bn-primary-fill)"
                 checked={favoritesOnly}
                 onChange={(e) => setFavoritesOnly(e.target.checked)}
               />

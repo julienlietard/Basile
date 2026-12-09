@@ -13,6 +13,7 @@ import { useErrorMessage } from "@/components/feedback/useErrorMessage";
 import { toast } from "@/core/stores/toast";
 import { formatDateTime } from "@/core/utils/format";
 import { useCatalogStatus, useDefaultMarketRegion, useImportCatalog, useItemSearch } from "./api";
+import { ItemIcon } from "./ItemIcon";
 import { itemName, tierLabel } from "./items";
 
 const TIERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
@@ -66,7 +67,8 @@ function ResultRow({ item }: { item: CatalogItem }) {
         to={`/market/${encodeURIComponent(item.itemId)}`}
         className="flex items-center gap-3 rounded-control px-3 py-2 transition-colors duration-(--bn-duration) hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
       >
-        <span className="tabular w-9 shrink-0 text-right font-display text-[15px] text-accent">
+        <ItemIcon itemId={item.itemId} size={32} />
+        <span className="tabular w-9 shrink-0 text-right font-display text-[15px] text-secondary">
           {tier ?? ""}
         </span>
         <span className="min-w-0 flex-1 truncate text-sm text-fg">

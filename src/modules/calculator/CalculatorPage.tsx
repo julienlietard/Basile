@@ -183,7 +183,7 @@ export function CalculatorPage() {
             <label className="col-span-2 flex items-center gap-2.5 text-sm text-fg">
               <input
                 type="checkbox"
-                className="size-4 accent-(--bn-accent)"
+                className="size-4 accent-(--bn-primary-fill)"
                 checked={premium}
                 onChange={(e) => setPremium(e.target.checked)}
               />
@@ -254,7 +254,7 @@ export function CalculatorPage() {
               })}{" "}
               <Link
                 to="/settings"
-                className="inline-flex items-center gap-1 text-accent hover:underline"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
               >
                 <Settings2 className="size-3.5" aria-hidden />
                 {t("calculator.editFees")}

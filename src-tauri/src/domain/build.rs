@@ -285,6 +285,7 @@ mod tests {
             slot: Some(slot),
             two_handed,
             item_power: Some(700),
+            game_index: None,
         }
     }
 

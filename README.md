@@ -9,7 +9,7 @@ Albion Online Data Project: they can be incomplete or several hours old, and Bas
 when they were recorded.
 
 > Unofficial community project, not affiliated with Sandbox Interactive. Basile does not read game
-> memory, intercept traffic or automate anything in the game.
+> memory, modify the game or automate anything in it.
 
 ## For players: install
 

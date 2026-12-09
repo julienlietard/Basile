@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use tauri::State;
 
 use crate::{
@@ -17,7 +19,24 @@ pub async fn update_settings(
     state: State<'_, AppState>,
     patch: SettingsPatch,
 ) -> AppResult<AppSettings> {
-    settings_service::update(&state.pool, patch).await
+    let capture_changed = patch.capture_enabled.is_some();
+    let settings = settings_service::update(&state.pool, patch).await?;
+    if capture_changed {
+        let capture = Arc::clone(&state.capture);
+        let sink = Arc::clone(&state.game_sink);
+        let enabled = settings.capture_enabled;
+        // Start/stop wait for capture threads: off the async runtime. A failure to start
+        // (Npcap missing) is reported by the capture status, not as a settings error.
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            if enabled {
+                let _ = capture.start(Some(sink));
+            } else {
+                capture.stop();
+            }
+        })
+        .await;
+    }
+    Ok(settings)
 }
 
 #[tauri::command]

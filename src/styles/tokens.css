@@ -1,39 +1,71 @@
 /*
- * Basile Obsidian — design tokens.
- * The only place where raw colour values live. Components use the Tailwind
- * utilities generated from these tokens (bg-surface, text-fg-muted, …).
+ * Basile Graphite — design tokens.
+ * The only place where raw colour values live. Components use the Tailwind utilities generated
+ * from these tokens (bg-surface, text-fg-muted, …), so both themes swap here.
+ *
+ * Themes: dark by default; light with data-theme="light" on <html>, set by the theme preference
+ * (src/core/theme.ts), which follows the system unless the user picked one.
  */
 :root {
   color-scheme: dark;
 
-  /* Palette */
-  --bn-bg: #111318;
-  --bn-surface: #191d24;
-  --bn-surface-raised: #202631;
-  --bn-surface-hover: #29313d;
-  --bn-border: #303744;
-  --bn-border-subtle: #252b36;
+  /* Graphite surfaces, from back to front. */
+  --bn-bg: #0e0f12;
+  --bn-sidebar: #121316;
+  --bn-surface: #16171b;
+  --bn-surface-raised: #1e2025;
+  --bn-surface-hover: #272a30;
+  /* Strokes are translucent: one hairline works on every surface. */
+  --bn-border: rgb(255 255 255 / 0.11);
+  --bn-border-subtle: rgb(255 255 255 / 0.065);
 
-  --bn-fg: #e9e6df;
-  --bn-fg-secondary: #a3aab5;
-  --bn-fg-muted: #747d8a;
+  --bn-fg: #f3f2ef;
+  --bn-fg-secondary: #a7a9b0;
+  --bn-fg-muted: #82858e;
 
-  --bn-accent: #b99a68;
-  --bn-accent-strong: #ceb183;
-  --bn-accent-soft: rgb(185 154 104 / 0.14);
-  --bn-on-accent: #16130d;
+  /* Colour roles. Primary: actions, active states, links, focus. Secondary: the Albion side
+     (tiers, medallion, sun and moon, favourites, money). Info: data Basile gathered by itself
+     and things to come. Basil: the leaf of the assistant. */
+  --bn-primary: #5ea4ff;
+  --bn-primary-fill: #2b74db;
+  --bn-primary-fill-hover: #3a82e8;
+  --bn-primary-soft: rgb(94 164 255 / 0.14);
+  --bn-on-primary: #ffffff;
+  --bn-secondary: #cbab7a;
+  --bn-secondary-strong: #dcc196;
+  --bn-secondary-soft: rgb(203 171 122 / 0.14);
+  --bn-info: #a993fa;
+  --bn-info-soft: rgb(169 147 250 / 0.14);
+  --bn-basil: #6fbf8a;
 
-  --bn-success: #4f9b79;
-  --bn-success-soft: rgb(79 155 121 / 0.14);
-  --bn-warning: #d3a45f;
-  --bn-warning-soft: rgb(211 164 95 / 0.14);
-  --bn-danger: #c56a6a;
-  --bn-danger-soft: rgb(197 106 106 / 0.14);
+  --bn-success: #5aa883;
+  --bn-success-soft: rgb(90 168 131 / 0.14);
+  --bn-warning: #d9a95c;
+  --bn-warning-soft: rgb(217 169 92 / 0.14);
+  --bn-danger: #d4716b;
+  --bn-danger-soft: rgb(212 113 107 / 0.14);
 
-  --bn-overlay: rgb(8 9 12 / 0.72);
+  --bn-overlay: rgb(6 7 9 / 0.55);
+  /* Switch knobs and the like: always the lightest thing on screen. */
+  --bn-knob: #f3f2ef;
+
+  /* Landscape ink (decorative scenery): the text colour, paler with distance. */
+  --bn-scenery-far: rgb(243 242 239 / 0.1);
+  --bn-scenery-mid: rgb(243 242 239 / 0.16);
+  --bn-scenery-near: rgb(243 242 239 / 0.25);
+
+  /* Character vitals, as the game colours them (health red, energy blue). 3:1 on surfaces. */
+  --bn-health: #cf625b;
+  --bn-energy: #5f95dc;
+
+  /* Depth: a light top edge on panels; soft long shadows only for floating layers. */
+  --bn-elevation-panel: inset 0 1px 0 rgb(255 255 255 / 0.035);
+  --bn-elevation-float:
+    inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.4),
+    0 24px 60px -18px rgb(0 0 0 / 0.65);
 
   /* Chart series (categorical, fixed order, one per market city). Validated for CVD
-     separation and 3:1 contrast on --bn-surface with the dataviz palette checker. */
+     separation with the dataviz palette checker, dark surface values. */
   --bn-series-1: #338ced;
   --bn-series-2: #e76624;
   --bn-series-3: #00a888;
@@ -43,26 +75,111 @@
   --bn-series-7: #9887ef;
   --bn-series-8: #eb6263;
 
-  /* Typography */
+  /* Typography: one family, set tight at display sizes. */
   --bn-font-sans:
     "Instrument Sans Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --bn-font-display: "Fraunces Variable", Georgia, serif;
+  --bn-font-display: var(--bn-font-sans);
 
-  /* Radii: small for controls, larger for panels — hierarchy, not uniformity. */
-  --bn-radius-control: 6px;
-  --bn-radius-panel: 10px;
+  /* Radii: chips < controls < panels. Squircles where supported (see globals.css). */
+  --bn-radius-chip: 6px;
+  --bn-radius-control: 9px;
+  --bn-radius-panel: 16px;
 
-  /* Motion */
-  --bn-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --bn-duration: 140ms;
+  /* Motion: a soft deceleration for state changes, a gentle spring for things that appear. */
+  --bn-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --bn-spring: linear(
+    0,
+    0.0094 1.1%,
+    0.0384 2.3%,
+    0.1514 4.9%,
+    0.4073 9.7%,
+    0.5289 12.2%,
+    0.6369 14.8%,
+    0.7307 17.5%,
+    0.8111 20.4%,
+    0.8783 23.5%,
+    0.9325 26.9%,
+    0.9733 30.6%,
+    1.0024 34.9%,
+    1.0177 39.4%,
+    1.0229 44.9%,
+    1.0196 51.5%,
+    1.0045 66.4%,
+    0.9992 80.2%,
+    1
+  );
+  --bn-duration: 180ms;
+  --bn-duration-slow: 460ms;
 
   /* Layout */
-  --bn-sidebar-width: 248px;
+  --bn-sidebar-width: 252px;
   --bn-content-max: 1180px;
+  /* Landscape band above each page title. */
+  --bn-scenery-height: 196px;
+}
+
+/* Porcelain light theme: cool neutrals (never cream), deeper bronze for contrast on white. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bn-bg: #f2f2f5;
+  --bn-sidebar: #ebebef;
+  --bn-surface: #ffffff;
+  --bn-surface-raised: #f7f7f9;
+  --bn-surface-hover: #ececf0;
+  --bn-border: rgb(16 17 22 / 0.12);
+  --bn-border-subtle: rgb(16 17 22 / 0.075);
+
+  --bn-fg: #16171a;
+  --bn-fg-secondary: #54575e;
+  --bn-fg-muted: #6c6f77;
+
+  --bn-primary: #0a64d2;
+  --bn-primary-fill: #0a64d2;
+  --bn-primary-fill-hover: #0857b9;
+  --bn-primary-soft: rgb(10 100 210 / 0.09);
+  --bn-on-primary: #ffffff;
+  --bn-secondary: #8a6834;
+  --bn-secondary-strong: #74572a;
+  --bn-secondary-soft: rgb(138 104 52 / 0.1);
+  --bn-info: #6a4bd6;
+  --bn-info-soft: rgb(106 75 214 / 0.09);
+  --bn-basil: #3b8a56;
+
+  --bn-success: #2c7a57;
+  --bn-success-soft: rgb(44 122 87 / 0.1);
+  --bn-warning: #9a640f;
+  --bn-warning-soft: rgb(154 100 15 / 0.1);
+  --bn-danger: #b2433c;
+  --bn-danger-soft: rgb(178 67 60 / 0.09);
+
+  --bn-overlay: rgb(28 29 34 / 0.28);
+  --bn-knob: #ffffff;
+
+  --bn-scenery-far: rgb(22 23 26 / 0.12);
+  --bn-scenery-mid: rgb(22 23 26 / 0.19);
+  --bn-scenery-near: rgb(22 23 26 / 0.28);
+
+  --bn-health: #c3443d;
+  --bn-energy: #2f6fc0;
+
+  --bn-elevation-panel: 0 1px 2px rgb(16 17 22 / 0.04), 0 10px 30px -18px rgb(16 17 22 / 0.12);
+  --bn-elevation-float: 0 1px 2px rgb(16 17 22 / 0.06), 0 24px 56px -16px rgb(16 17 22 / 0.22);
+
+  /* Light-surface steps of the same series (dataviz reference palette). */
+  --bn-series-1: #257de0;
+  --bn-series-2: #f47230;
+  --bn-series-3: #00b894;
+  --bn-series-4: #f2a600;
+  --bn-series-5: #ee7fac;
+  --bn-series-6: #008a17;
+  --bn-series-7: #6a4ce2;
+  --bn-series-8: #ec4647;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --bn-duration: 0ms;
+    --bn-duration-slow: 0ms;
   }
 }

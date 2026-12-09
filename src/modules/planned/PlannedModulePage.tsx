@@ -24,11 +24,11 @@ export function PlannedModulePage({ moduleKey }: { moduleKey: PlannedModuleKey }
       <Panel className="max-w-2xl px-6 py-6">
         <div className="flex items-center gap-3">
           {Icon && (
-            <span className="flex size-9 items-center justify-center rounded-[8px] bg-surface-raised text-fg-muted">
+            <span className="flex size-9 items-center justify-center rounded-control bg-surface-raised text-fg-muted">
               <Icon className="size-4" aria-hidden />
             </span>
           )}
-          <Badge tone="accent">{t("planned.status", { phase })}</Badge>
+          <Badge tone="info">{t("planned.status", { phase })}</Badge>
         </div>
         <p className="mt-4 max-w-[60ch] text-sm text-fg-secondary">{t("planned.body")}</p>
         <h2 className="mt-6 text-[13px] font-semibold text-fg-secondary">

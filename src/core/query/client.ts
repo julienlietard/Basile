@@ -22,6 +22,10 @@ export const queryKeys = {
   dashboardWidgets: ["dashboard", "widgets"] as const,
   dataSources: ["dataSources"] as const,
   systemInfo: ["systemInfo"] as const,
+  iconCache: ["iconCache"] as const,
+  captureStatus: ["captureStatus"] as const,
+  character: (profileId: string) => ["character", profileId] as const,
+  detectedCharacters: ["character", "detected"] as const,
   catalogStatus: ["catalog", "status"] as const,
   catalogSearch: (
     text: string,
@@ -36,6 +40,7 @@ export const queryKeys = {
     ["market", "history", region, itemId, quality, timeScale] as const,
   netWorth: (profileId: string) => ["netWorth", profileId] as const,
   netWorthAll: ["netWorth"] as const,
+  gameOverview: (profileId: string) => ["netWorth", "game", profileId] as const,
   builds: ["builds"] as const,
   build: (id: string) => ["builds", "one", id] as const,
   buildCost: (id: string, region: string) => ["builds", "cost", id, region] as const,

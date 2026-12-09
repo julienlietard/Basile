@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/Stat
 import { cn } from "@/core/utils/cn";
 import { formatNumber } from "@/core/utils/format";
 import { useDefaultMarketRegion } from "@/modules/market/api";
+import { ItemIcon } from "@/modules/market/ItemIcon";
 import { itemName, tierLabel } from "@/modules/market/items";
 import { useBuildCost, useBuilds } from "./api";
 import { completeTotal, itemPowerDelta, slotOf } from "./logic";
@@ -31,7 +32,8 @@ function SlotCell({ build, slot }: { build: Build; slot: (typeof EQUIPMENT_SLOTS
   const tier = s.item ? tierLabel(s.item) : null;
   return (
     <div className="flex items-start gap-2">
-      {tier && <span className="tabular font-display text-[15px] text-accent">{tier}</span>}
+      <ItemIcon itemId={s.itemId} quality={s.quality} size={36} className="-my-1" />
+      {tier && <span className="tabular font-display text-[15px] text-secondary">{tier}</span>}
       <div className="min-w-0">
         <p className="text-[13px] text-fg">{s.item ? itemName(s.item, i18n.language) : s.itemId}</p>
         <p className="tabular text-[11.5px] text-fg-muted">

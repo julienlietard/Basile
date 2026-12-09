@@ -3,4 +3,6 @@
 
 pub mod aodp;
 pub mod catalog;
+pub mod gameinfo;
 pub mod http;
+pub mod render;

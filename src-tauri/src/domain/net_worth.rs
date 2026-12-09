@@ -20,8 +20,32 @@ pub struct NetWorthEntry {
     /// Estimated value of items and assets; `None` when the user did not estimate it.
     pub assets_estimate: Option<i64>,
     pub note: Option<String>,
+    /// `manual` (typed) or `capture` (written by Basile from the game's traffic).
+    #[serde(default)]
+    pub source: NetWorthSource,
     pub created_at: String,
     pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NetWorthSource {
+    #[default]
+    Manual,
+    Capture,
+}
+
+impl NetWorthSource {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Manual => "manual",
+            Self::Capture => "capture",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Self {
+        if key == "capture" { Self::Capture } else { Self::Manual }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

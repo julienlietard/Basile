@@ -28,11 +28,11 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-overlay data-[state=open]:animate-fade-in" />
+        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-overlay backdrop-blur-[3px] data-[state=open]:animate-fade-in" />
         <RadixDialog.Content
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[min(720px,calc(100vh-48px))] w-[min(520px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 flex-col",
-            "rounded-panel border border-line bg-surface shadow-[0_24px_64px_-16px_rgb(0_0_0/0.6)] data-[state=open]:animate-dialog-in",
+            "rounded-panel border border-line-subtle bg-surface shadow-float data-[state=open]:animate-dialog-in",
             className,
           )}
           {...(description ? {} : { "aria-describedby": undefined })}

@@ -23,6 +23,7 @@ const item = (itemId: string, overrides: Partial<CatalogItem> = {}): CatalogItem
   slot: "main_hand",
   twoHanded: false,
   itemPower: 700,
+  gameIndex: null,
   ...overrides,
 });
 

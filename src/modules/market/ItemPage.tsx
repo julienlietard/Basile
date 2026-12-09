@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { AlertTriangle, ArrowLeft, Calculator, LineChart, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -27,8 +27,9 @@ import {
   useRefreshHistory,
   useRefreshPrices,
 } from "./api";
-import { shouldAutoRefresh } from "./freshness";
+import { useAutoRefresh } from "./useAutoRefresh";
 import { HistoryChart } from "./HistoryChart";
+import { ItemIcon } from "./ItemIcon";
 import { bestSell, cheapestBuy, itemName, lastRetrieved, rowsForQuality, tierLabel } from "./items";
 import { PriceTable } from "./PriceTable";
 
@@ -64,7 +65,7 @@ function VariantSwitch({ item, variants }: { item: CatalogItem; variants: Catalo
               className={cn(
                 "tabular inline-flex h-8 min-w-10 items-center justify-center rounded-control border px-2 text-[13px] transition-colors duration-(--bn-duration)",
                 current
-                  ? "border-accent/50 bg-accent-soft text-accent"
+                  ? "border-primary/40 bg-primary-soft text-primary"
                   : "border-line text-fg-secondary hover:bg-surface-hover hover:text-fg",
               )}
             >
@@ -91,15 +92,16 @@ function HistoryPanel({
   const history = useCachedHistory(itemId, region, quality, "24");
   const refresh = useRefreshHistory();
   const { mutate } = refresh;
-  const attempted = useRef(new Set<string>());
 
-  useEffect(() => {
-    if (!history.data) return;
-    const key = `${region}:${itemId}:${quality}`;
-    if (attempted.current.has(key) || !shouldAutoRefresh(history.data.retrievedAt)) return;
-    attempted.current.add(key);
-    mutate({ itemId, region, quality, timeScale: "24" });
-  }, [history.data, itemId, region, quality, mutate]);
+  useAutoRefresh(
+    `${region}:${itemId}:${quality}`,
+    history.data?.retrievedAt,
+    history.data !== undefined,
+    useCallback(
+      () => mutate({ itemId, region, quality, timeScale: "24" }),
+      [mutate, itemId, region, quality],
+    ),
+  );
 
   const series = history.data?.series ?? [];
   const hasPoints = series.some((s) => s.points.length > 0);
@@ -163,16 +165,14 @@ function ItemView({ detail }: { detail: ItemDetail }) {
   const prices = useCachedPrices(itemId, region);
   const refresh = useRefreshPrices();
   const { mutate } = refresh;
-  const attempted = useRef(new Set<string>());
 
-  // Open = refresh once if the cache is missing or older than 10 minutes (one request).
-  useEffect(() => {
-    if (!region || !prices.data) return;
-    const key = `${region}:${itemId}`;
-    if (attempted.current.has(key) || !shouldAutoRefresh(lastRetrieved(prices.data.prices))) return;
-    attempted.current.add(key);
-    mutate({ itemId, region });
-  }, [prices.data, itemId, region, mutate]);
+  // Refreshed on opening, then every few minutes while the page stays open (one request).
+  useAutoRefresh(
+    region ? `${region}:${itemId}` : null,
+    prices.data ? lastRetrieved(prices.data.prices) : undefined,
+    prices.data !== undefined,
+    useCallback(() => region && mutate({ itemId, region }), [mutate, itemId, region]),
+  );
 
   const name = itemName(item, i18n.language);
   const tier = tierLabel(item);
@@ -193,10 +193,11 @@ function ItemView({ detail }: { detail: ItemDetail }) {
     <Page>
       <BackLink />
       <header className="flex flex-wrap items-end gap-x-6 gap-y-3 pb-6">
+        <ItemIcon itemId={itemId} quality={quality} size={72} className="-my-1" />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-3">
             {tier && (
-              <span className="tabular font-display text-[30px] leading-none text-accent">
+              <span className="tabular font-display text-[30px] leading-none text-secondary">
                 {tier}
               </span>
             )}

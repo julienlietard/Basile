@@ -20,6 +20,7 @@ import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { ErrorState, LoadingState } from "@/components/feedback/States";
 import { useUiStore } from "@/core/stores/ui";
 import { formatDateTime } from "@/core/utils/format";
+import { CharacterStatsPanel } from "@/modules/character/CharacterStats";
 import { useGoals } from "@/modules/goals/api";
 import { DueLabel, GoalProgress } from "@/modules/goals/GoalItem";
 import { useDataSources } from "./api";
@@ -60,13 +61,28 @@ export function ProfileWidget({ profile }: { profile: Profile }) {
       />
       <dl className="divide-y divide-line-subtle px-5 pb-3">
         <Detail label={t("dashboard.profile.region")} value={t(`regions.${profile.region}`)} />
-        <Detail label={t("dashboard.profile.guild")} value={profile.guildName ?? notProvided} />
+        <Detail
+          label={t("dashboard.profile.guild")}
+          value={
+            profile.guildName ??
+            // Synchronised with the publisher: no guild is a known fact, not missing data.
+            (profile.dataOrigin === "albion_gameinfo" ? t("character.noGuild") : notProvided)
+          }
+        />
         <Detail
           label={t("profiles.fields.externalCharacterId")}
           value={profile.externalCharacterId ?? notProvided}
         />
-        <Detail label={t("dashboard.profile.origin")} value={t("profiles.origin.manual")} />
+        <Detail
+          label={t("dashboard.profile.origin")}
+          value={t(
+            profile.dataOrigin === "albion_gameinfo"
+              ? "profiles.origin.albion_gameinfo"
+              : "profiles.origin.manual",
+          )}
+        />
       </dl>
+      <CharacterStatsPanel profile={profile} />
     </Panel>
   );
 }
@@ -139,7 +155,7 @@ export function GoalsWidget({ profile }: { profile: Profile }) {
         {(goals.data?.length ?? 0) > 0 && (
           <Link
             to="/goals"
-            className="mt-3 inline-flex items-center gap-1 rounded-[4px] text-[13px] text-accent hover:text-accent-strong"
+            className="mt-3 inline-flex items-center gap-1 rounded-chip text-[13px] text-primary hover:underline"
           >
             {t("dashboard.goals.viewAll")}
             <ArrowUpRight className="size-3.5" aria-hidden />
@@ -162,7 +178,7 @@ function Shortcut({
   onClick?: () => void;
 }) {
   const className =
-    "flex h-10 items-center gap-2.5 rounded-[6px] px-3 text-[13.5px] text-fg-secondary transition-colors duration-(--bn-duration) hover:bg-surface-hover hover:text-fg [&_svg]:size-4 [&_svg]:text-fg-muted";
+    "flex h-10 items-center gap-2.5 rounded-control px-3 text-[13.5px] text-fg-secondary transition-colors duration-(--bn-duration) hover:bg-surface-hover hover:text-fg [&_svg]:size-4 [&_svg]:text-fg-muted";
   return to ? (
     <Link to={to} className={className}>
       {icon}

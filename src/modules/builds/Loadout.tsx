@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { CatalogItem, EquipmentSlot } from "@/core/contracts";
 import { cn } from "@/core/utils/cn";
+import { ItemIcon } from "@/modules/market/ItemIcon";
 import { itemName, tierLabel } from "@/modules/market/items";
 import { LOADOUT_ROWS } from "./logic";
 
@@ -77,13 +78,16 @@ export function SlotTile({
           <p className="text-[13px] text-fg-muted">{t("builds.emptySlot")}</p>
         ) : (
           <>
-            {tier && (
-              <span className="tabular font-display text-[20px] leading-none text-accent">
-                {tier}
-              </span>
+            {itemId && (
+              <ItemIcon itemId={itemId} quality={quality ?? 1} size={56} className="-ml-1" />
             )}
             <div className="min-w-0">
-              <p className="line-clamp-2 text-[13px] leading-snug text-fg">
+              {tier && (
+                <p className="tabular font-display text-[16px] leading-none text-secondary">
+                  {tier}
+                </p>
+              )}
+              <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-fg">
                 {item ? itemName(item, i18n.language) : itemId}
               </p>
               {!item && (

@@ -17,11 +17,13 @@ pub(crate) async fn read(conn: &mut SqliteConnection) -> AppResult<AppSettings> 
     let default_region: Option<Region> = settings_repo::get(conn, keys::DEFAULT_REGION).await?;
     let active: Option<Option<String>> = settings_repo::get(conn, keys::ACTIVE_PROFILE_ID).await?;
     let market_fees: Option<MarketFees> = settings_repo::get(conn, keys::MARKET_FEES).await?;
+    let capture_enabled: Option<bool> = settings_repo::get(conn, keys::CAPTURE_ENABLED).await?;
     Ok(AppSettings {
         language,
         default_region: default_region.unwrap_or(defaults.default_region),
         active_profile_id: active.flatten(),
         market_fees: market_fees.unwrap_or(defaults.market_fees),
+        capture_enabled: capture_enabled.unwrap_or(defaults.capture_enabled),
     })
 }
 
@@ -42,6 +44,9 @@ pub async fn update(pool: &SqlitePool, patch: SettingsPatch) -> AppResult<AppSet
     if let Some(fees) = patch.market_fees {
         let fees = fees.validated()?;
         settings_repo::set(&mut tx, keys::MARKET_FEES, &fees, &now).await?;
+    }
+    if let Some(enabled) = patch.capture_enabled {
+        settings_repo::set(&mut tx, keys::CAPTURE_ENABLED, &enabled, &now).await?;
     }
     let settings = read(&mut tx).await?;
     tx.commit().await?;

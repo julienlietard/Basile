@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Copy, Download, Upload } from "lucide-react";
+import { Copy, Download, Monitor, Moon, Sun, Upload } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { open as openFileDialog, save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
@@ -9,19 +9,26 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Switch } from "@/components/ui/Switch";
 import { ErrorState, LoadingState } from "@/components/feedback/States";
 import { useErrorMessage } from "@/components/feedback/useErrorMessage";
 import { applyLanguage } from "@/core/i18n";
+import { THEME_PREFERENCES, useAppearance, type ThemePreference } from "@/core/stores/appearance";
 import { toast } from "@/core/stores/toast";
-import { formatDateTime } from "@/core/utils/format";
+import { formatDateTime, formatNumber } from "@/core/utils/format";
 import { useDataSources } from "@/modules/dashboard/api";
 import { useCatalogStatus } from "@/modules/market/api";
+import { formatAge } from "@/modules/market/freshness";
 import { useProfiles } from "@/modules/profile/api";
 import {
   settingsApi,
   useSetActiveProfile,
   useSettings,
   useSystemInfo,
+  useCaptureStatus,
+  useClearIconCache,
+  useIconCacheStats,
   useUpdateSettings,
 } from "./api";
 import { DEFAULT_MARKET_FEES, parsePercent, percentText } from "./fees";
@@ -76,10 +83,12 @@ function DiagnosticRow({
   label,
   value,
   copyable,
+  action,
 }: {
   label: string;
   value: string;
   copyable?: boolean;
+  action?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -88,6 +97,7 @@ function DiagnosticRow({
       <dd className="min-w-0 flex-1 truncate text-[13px] text-fg" title={value} data-selectable>
         {value}
       </dd>
+      {action}
       {copyable && (
         <Button
           variant="ghost"
@@ -101,6 +111,49 @@ function DiagnosticRow({
         </Button>
       )}
     </div>
+  );
+}
+
+function AppearanceSection() {
+  const { t } = useTranslation();
+  const theme = useAppearance((s) => s.theme);
+  const setTheme = useAppearance((s) => s.setTheme);
+  const bubble = useAppearance((s) => s.assistantBubble);
+  const setBubble = useAppearance((s) => s.setAssistantBubble);
+  const icons: Record<ThemePreference, ReactNode> = {
+    system: <Monitor aria-hidden />,
+    light: <Sun aria-hidden />,
+    dark: <Moon aria-hidden />,
+  };
+  return (
+    <Section title={t("settings.appearance.title")} description={t("settings.appearance.body")}>
+      <Panel className="px-5 py-4">
+        <SettingRow
+          label={t("settings.appearance.theme")}
+          hint={t("settings.appearance.themeHint")}
+        >
+          <SegmentedControl
+            label={t("settings.appearance.theme")}
+            value={theme}
+            onChange={setTheme}
+            options={THEME_PREFERENCES.map((value) => ({
+              value,
+              label: t(`settings.appearance.themes.${value}`),
+              icon: icons[value],
+            }))}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("settings.appearance.bubble")}
+          hint={t("settings.appearance.bubbleHint")}
+          htmlFor="assistant-bubble"
+        >
+          <div className="flex justify-end">
+            <Switch id="assistant-bubble" checked={bubble} onCheckedChange={setBubble} />
+          </div>
+        </SettingRow>
+      </Panel>
+    </Section>
   );
 }
 
@@ -223,7 +276,7 @@ function MarketFeesSection({ fees }: { fees: MarketFees }) {
         <label className="flex items-center gap-2.5 text-sm text-fg">
           <input
             type="checkbox"
-            className="size-4 accent-(--bn-accent)"
+            className="size-4 accent-(--bn-primary-fill)"
             checked={premium}
             onChange={(e) => setPremium(e.target.checked)}
           />
@@ -265,6 +318,157 @@ function MarketFeesSection({ fees }: { fees: MarketFees }) {
         </div>
       </form>
     </Section>
+  );
+}
+
+function CaptureSection({ enabled }: { enabled: boolean }) {
+  const { t, i18n } = useTranslation();
+  const update = useUpdateSettings();
+  const status = useCaptureStatus();
+  const errorMessage = useErrorMessage();
+  const s = status.data;
+  const count = (n: number) => formatNumber(n, i18n.language) ?? "0";
+
+  return (
+    <Section title={t("settings.capture.title")} description={t("settings.capture.body")}>
+      <label className="flex items-center gap-2.5 text-sm text-fg">
+        <input
+          type="checkbox"
+          className="size-4 accent-(--bn-primary-fill)"
+          checked={enabled}
+          disabled={update.isPending}
+          onChange={(e) =>
+            update.mutate(
+              { captureEnabled: e.target.checked },
+              { onError: (err) => toast.error(errorMessage(err)) },
+            )
+          }
+        />
+        {t("settings.capture.enable")}
+      </label>
+      <p className="mt-1 max-w-[68ch] text-[13px] text-fg-muted">{t("settings.capture.hint")}</p>
+
+      {s && !s.available && (
+        <div
+          role="status"
+          className="mt-4 max-w-[68ch] rounded-panel border border-line bg-surface-raised px-4 py-3"
+        >
+          <p className="text-sm font-medium text-fg">{t("settings.capture.npcapMissing")}</p>
+          <p className="mt-1 text-[13px] text-fg-secondary">{t("settings.capture.withoutNpcap")}</p>
+          <ol className="mt-2 list-decimal pl-5 text-[13px] text-fg-secondary">
+            <li>{t("settings.capture.step1")}</li>
+            <li>{t("settings.capture.step2")}</li>
+            <li>{t("settings.capture.step3")}</li>
+          </ol>
+        </div>
+      )}
+
+      {s && enabled && (
+        <dl className="mt-4 grid max-w-xl grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
+          <div className="col-span-2 sm:col-span-4">
+            <dt className="sr-only">{t("settings.capture.state")}</dt>
+            <dd className="text-sm text-fg">
+              {!s.running
+                ? t("settings.capture.stopped")
+                : s.mode === "elevated"
+                  ? t("settings.capture.runningElevated")
+                  : t("settings.capture.running", { count: s.devices.length })}
+            </dd>
+            {!s.running && s.errorCode && (
+              <p className="mt-1 max-w-[68ch] text-[13px] text-warning">
+                {t(
+                  s.errorCode === "declined"
+                    ? "settings.capture.declined"
+                    : "settings.capture.failed",
+                )}
+              </p>
+            )}
+            {!s.running && s.error && (
+              <p className="mt-0.5 text-[12px] text-fg-muted" data-selectable>
+                {s.error}
+              </p>
+            )}
+          </div>
+          {(
+            [
+              ["packets", s.packets],
+              ["messages", s.messages],
+              ["encrypted", s.encrypted],
+            ] as const
+          ).map(([key, value]) => (
+            <div key={key}>
+              <dt className="text-[12px] text-fg-muted">{t(`settings.capture.${key}`)}</dt>
+              <dd className="tabular text-sm text-fg">{count(value)}</dd>
+            </div>
+          ))}
+          <div>
+            <dt className="text-[12px] text-fg-muted">{t("settings.capture.lastPacket")}</dt>
+            <dd className="text-sm text-fg">
+              {s.lastPacketAt ? (
+                formatAge(s.lastPacketAt, i18n.language)
+              ) : (
+                <span className="text-fg-muted">{t("settings.capture.noTraffic")}</span>
+              )}
+            </dd>
+          </div>
+          {s.topEvents.length > 0 && (
+            <div className="col-span-2 sm:col-span-4">
+              <dt className="text-[12px] text-fg-muted">{t("settings.capture.topEvents")}</dt>
+              <dd className="tabular mt-1 text-[12.5px] text-fg-secondary" data-selectable>
+                {s.topEvents.map((c) => `${c.code}×${c.count}`).join("  ")}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+    </Section>
+  );
+}
+
+function fileSize(bytes: number, locale: string): string {
+  const mb = bytes >= 1_000_000;
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: mb ? "megabyte" : "kilobyte",
+    maximumFractionDigits: mb ? 1 : 0,
+  }).format(mb ? bytes / 1_000_000 : bytes / 1000);
+}
+
+function IconCacheRow() {
+  const { t, i18n } = useTranslation();
+  const stats = useIconCacheStats();
+  const clear = useClearIconCache();
+  const errorMessage = useErrorMessage();
+  const files = stats.data?.files ?? 0;
+  return (
+    <DiagnosticRow
+      label={t("settings.icons")}
+      value={
+        !stats.data
+          ? t("common.noData")
+          : files > 0
+            ? t("settings.iconsValue", {
+                count: files,
+                size: fileSize(stats.data.bytes, i18n.language),
+              })
+            : t("settings.iconsEmpty")
+      }
+      action={
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={files === 0 || clear.isPending}
+          onClick={() =>
+            clear.mutate(undefined, {
+              onSuccess: () => toast.success(t("settings.iconsCleared")),
+              onError: (e) => toast.error(errorMessage(e)),
+            })
+          }
+        >
+          {t("settings.clearIcons")}
+        </Button>
+      }
+    />
   );
 }
 
@@ -382,7 +586,11 @@ export function SettingsPage() {
         </SettingRow>
       </Section>
 
+      <AppearanceSection />
+
       <MarketFeesSection key={JSON.stringify(current.marketFees)} fees={current.marketFees} />
+
+      <CaptureSection enabled={current.captureEnabled} />
 
       <BackupSection />
 
@@ -401,7 +609,11 @@ export function SettingsPage() {
                 label={t("settings.sources")}
                 value={
                   sources.data
-                    ? t("settings.sourcesValue", { count: sources.data.length })
+                    ? t("settings.sourcesValue", {
+                        count: sources.data.length,
+                        official: sources.data.filter((s) => s.isOfficial).length,
+                        community: sources.data.filter((s) => !s.isOfficial).length,
+                      })
                     : t("common.noData")
                 }
               />
@@ -416,6 +628,7 @@ export function SettingsPage() {
                     : t("settings.catalogEmpty")
                 }
               />
+              <IconCacheRow />
             </dl>
           </Panel>
         ) : system.error ? (

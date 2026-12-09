@@ -143,6 +143,8 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
         .validated()
         .map_err(|e| AppError::InvalidBackup(format!("market fees: {e}")))?;
     settings_repo::set(&mut tx, keys::MARKET_FEES, &fees, &now).await?;
+    settings_repo::set(&mut tx, keys::CAPTURE_ENABLED, &backup.settings.capture_enabled, &now)
+        .await?;
     for (position, entry) in layout.iter().enumerate() {
         dashboard_repo::upsert(&mut tx, &entry.key, position as i64, entry.enabled, &now).await?;
     }

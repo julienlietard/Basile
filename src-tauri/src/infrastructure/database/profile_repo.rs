@@ -121,3 +121,26 @@ pub async fn delete_all(conn: &mut SqliteConnection) -> AppResult<()> {
     sqlx::query("DELETE FROM player_profiles").execute(conn).await?;
     Ok(())
 }
+
+/// Records the official character behind a profile (id and guild from the publisher).
+pub async fn link_game_character(
+    conn: &mut SqliteConnection,
+    id: &str,
+    game_id: &str,
+    guild_name: Option<&str>,
+    provider: &str,
+    updated_at: &str,
+) -> AppResult<bool> {
+    let result = sqlx::query(
+        "UPDATE player_profiles SET external_character_id = ?, guild_name = ?, data_origin = ?, \
+         updated_at = ? WHERE id = ?",
+    )
+    .bind(game_id)
+    .bind(guild_name)
+    .bind(provider)
+    .bind(updated_at)
+    .bind(id)
+    .execute(conn)
+    .await?;
+    Ok(result.rows_affected() > 0)
+}

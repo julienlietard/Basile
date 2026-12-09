@@ -103,6 +103,28 @@ pub async fn get(
     url: &str,
     query: &[(&str, String)],
 ) -> AppResult<Response> {
+    send(client, throttle, url, query, false)
+        .await?
+        .ok_or_else(|| AppError::Provider("HTTP 404 Not Found".into()))
+}
+
+/// Same as [`get`], but a 404 is an expected answer (`None`) rather than an error.
+pub async fn get_optional(
+    client: &Client,
+    throttle: &Throttle,
+    url: &str,
+    query: &[(&str, String)],
+) -> AppResult<Option<Response>> {
+    send(client, throttle, url, query, true).await
+}
+
+async fn send(
+    client: &Client,
+    throttle: &Throttle,
+    url: &str,
+    query: &[(&str, String)],
+    allow_not_found: bool,
+) -> AppResult<Option<Response>> {
     let mut attempt = 0;
     loop {
         attempt += 1;
@@ -130,10 +152,13 @@ pub async fn get(
             tokio::time::sleep(RETRY_DELAY).await;
             continue;
         }
+        if allow_not_found && status == StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
         if !status.is_success() {
             return Err(AppError::Provider(format!("HTTP {status}")));
         }
-        return Ok(response);
+        return Ok(Some(response));
     }
 }
 

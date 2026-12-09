@@ -31,7 +31,7 @@ function Editor({ widgets, onDone }: { widgets: DashboardWidget[]; onDone: () =>
           return (
             <li
               key={entry.key}
-              className="flex items-center gap-3 rounded-[8px] border border-line-subtle bg-bg px-3 py-2"
+              className="flex items-center gap-3 rounded-control border border-line-subtle bg-bg px-3 py-2"
             >
               <input
                 id={id}
@@ -43,7 +43,7 @@ function Editor({ widgets, onDone }: { widgets: DashboardWidget[]; onDone: () =>
                     l.map((w, i) => (i === index ? { ...w, enabled: e.target.checked } : w)),
                   )
                 }
-                className="size-4 accent-[var(--bn-accent)]"
+                className="size-4 accent-(--bn-primary-fill)"
               />
               <label
                 htmlFor={id}

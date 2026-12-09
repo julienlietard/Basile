@@ -21,7 +21,7 @@ export function Toaster() {
           <div
             key={toast.id}
             role={toast.tone === "error" ? "alert" : "status"}
-            className="pointer-events-auto flex animate-fade-in items-start gap-2.5 rounded-[8px] border border-line bg-surface-raised px-3.5 py-3 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.6)]"
+            className="pointer-events-auto flex animate-fade-in items-start gap-2.5 rounded-control border border-line-subtle bg-surface-raised px-3.5 py-3 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.6)] shadow-float"
           >
             <Icon
               aria-hidden
@@ -29,7 +29,7 @@ export function Toaster() {
                 "mt-0.5 size-4 shrink-0",
                 toast.tone === "success" && "text-success",
                 toast.tone === "error" && "text-danger",
-                toast.tone === "info" && "text-accent",
+                toast.tone === "info" && "text-info",
               )}
             />
             <p className="flex-1 text-[13px] text-fg">{toast.message}</p>
@@ -37,7 +37,7 @@ export function Toaster() {
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label={t("common.close")}
-              className="rounded-[4px] text-fg-muted hover:text-fg"
+              className="rounded-chip text-fg-muted hover:text-fg"
             >
               <X className="size-3.5" />
             </button>

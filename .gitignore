@@ -26,3 +26,5 @@ dist-ssr
 # Basile
 coverage
 src-tauri/target
+# Development database (BASILE_DATA_DIR), never the user's data
+.dev-data

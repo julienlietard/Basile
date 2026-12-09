@@ -5,7 +5,7 @@ import {
   HardDrive,
   Pencil,
   Plus,
-  Settings,
+  Store,
   UserRound,
   Users,
   Zap,
@@ -198,9 +198,9 @@ export function ShortcutsWidget({ hasProfile }: { hasProfile: boolean }) {
             onClick={() => openProfileDialog({ mode: "create" })}
           />
         )}
+        <Shortcut icon={<Store />} label={t("dashboard.shortcuts.market")} to="/market" />
         <Shortcut icon={<Users />} label={t("dashboard.shortcuts.profiles")} to="/profiles" />
         <Shortcut icon={<HardDrive />} label={t("dashboard.shortcuts.backup")} to="/settings" />
-        <Shortcut icon={<Settings />} label={t("dashboard.shortcuts.settings")} to="/settings" />
       </div>
     </Panel>
   );

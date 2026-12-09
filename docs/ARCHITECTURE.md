@@ -12,7 +12,8 @@ Rust commands/ (thin: deserialize → service → serialize)
 application/ services (validation, transactions, use cases)
    ▼
 domain/ (pure types and rules)   infrastructure/database/ (SQLx repositories, migrations)
-                                  infrastructure/integrations/ (future API adapters)
+        ▲ ports.rs (MarketSource, CatalogSource)
+        └─────────────────────────  infrastructure/integrations/ (http, aodp, catalog)
 ```
 
 ## Stack and decisions
@@ -33,7 +34,8 @@ domain/ (pure types and rules)   infrastructure/database/ (SQLx repositories, mi
 | Fonts | Instrument Sans + Fraunces, bundled via @fontsource (offline) | |
 | Logs | tauri-plugin-log → stdout + `%LOCALAPPDATA%\app.basile.desktop\logs\basile.log` (rotated, 5 × 2 MB) | Frontend errors forwarded to the same file |
 | Tests | Vitest + Testing Library + `@tauri-apps/api/mocks` (fake backend); `cargo test` with in-memory SQLite | |
-| Charts | Recharts — **not added yet** (no chart in increment 1) | |
+| Charts | Recharts 3 | Series colours `--bn-series-1..8`, validated for colour-vision deficiency on the dark surface; colour follows the city |
+| HTTP | reqwest 0.13 (native-tls/SChannel, gzip, HTTPS only) | Only from Rust; the webview never calls the Internet |
 
 Decisions that deviate from the initial brief or need explaining:
 
@@ -48,25 +50,42 @@ Decisions that deviate from the initial brief or need explaining:
    not worth it at this size. The full UI flows are covered by Vitest against a fake backend, and
    the real rules by Rust integration tests on SQLite.
 
+## External data
+
+- `application/ports.rs` defines the traits services depend on; `infrastructure/integrations`
+  implements them (AODP prices/history, ao-bin-dumps catalogue). Tests use fixture fakes, never the
+  network; the live checks are `#[ignore]` tests (`cargo test -- --ignored`).
+- `http.rs`: one client per source, minimum interval between calls, blocks after a 429
+  (`RateLimit-Reset` / `Retry-After`), one retry on timeout or 5xx, bounded body size.
+- A failed refresh never touches the cache: the last valid data stays, the error is recorded in
+  `data_sources.last_error` and `sync_runs`. Rules and facts: `DATA_SOURCES.md`.
+
 ## Database
 
 - File: `%APPDATA%\app.basile.desktop\basile.db` (WAL, foreign keys ON, busy timeout 5 s).
 - Migrations: `src-tauri/migrations/NNNN_name.sql`, applied at startup, additive only.
 - Tables (v1): `player_profiles`, `user_settings` (key → JSON value), `goals`,
-  `dashboard_widgets`, `data_sources`, `sync_runs`. Future modules add their own tables when built.
+  `dashboard_widgets`, `data_sources`, `sync_runs`.
+- Tables (v2, `0002_economy`): `catalog_items`, `market_prices`, `market_history` (cache, price
+  `NULL` = unknown, never 0), `net_worth_entries` (per profile, cascade on delete).
+- Tables (v3, `0003_builds_progression`): `catalog_items` gains `slot`, `two_handed`, `item_power`;
+  `builds`, `build_slots` (no foreign key to the catalogue: an unknown item stays visible),
+  `build_tags`; `progression_tracks` (per profile, cascade) and `progression_entries`.
 - Conventions: UUID v4 text ids; instants RFC 3339 UTC with ms (`2026-12-08T22:41:03.123Z`);
   calendar dates `YYYY-MM-DD`; `NULL` = unknown.
 - If the database cannot be opened at startup, a native error dialog is shown and the error logged.
 
 ## Backup
 
-Settings → Backup exports a versioned JSON (`format: "basile-backup", version: 1`) with settings,
-profiles, goals and dashboard layout. Import validates the envelope, cross-references and every
+Settings → Backup exports a versioned JSON (`format: "basile-backup", version: 3`) with settings
+(market fees included), profiles, goals, dashboard layout, net worth entries, builds and progression.
+Versions 1 and 2 are still accepted. Market cache and catalogue are not exported (they are re-downloadable). Import validates the envelope, cross-references and every
 record with the same domain rules, then replaces everything in **one transaction** (all or nothing).
 
 ## Security
 
 - Capabilities (`src-tauri/capabilities/default.json`): `core:default`, `log:default`,
   `dialog:allow-open`, `dialog:allow-save`. Nothing else.
-- CSP restricts scripts/styles/fonts to the app itself; no remote content.
+- CSP restricts scripts/styles/fonts to the app itself; no remote content. Network calls happen
+  in Rust only, to the hosts listed in `DATA_SOURCES.md`, with an identifying User-Agent.
 - Backup paths must end in `.json`; they come from the native file dialogs.

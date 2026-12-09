@@ -32,6 +32,17 @@
 
   --bn-overlay: rgb(8 9 12 / 0.72);
 
+  /* Chart series (categorical, fixed order, one per market city). Validated for CVD
+     separation and 3:1 contrast on --bn-surface with the dataviz palette checker. */
+  --bn-series-1: #338ced;
+  --bn-series-2: #e76624;
+  --bn-series-3: #00a888;
+  --bn-series-4: #d28e05;
+  --bn-series-5: #e24d8b;
+  --bn-series-6: #0aac23;
+  --bn-series-7: #9887ef;
+  --bn-series-8: #eb6263;
+
   /* Typography */
   --bn-font-sans:
     "Instrument Sans Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;

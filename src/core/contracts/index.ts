@@ -67,15 +67,25 @@ export interface GoalInput {
   dueDate: string | null;
 }
 
+/** Market fees in percent, user configurable (defaults come from community guides). */
+export interface MarketFees {
+  premium: boolean;
+  salesTaxPremiumPct: number;
+  salesTaxStandardPct: number;
+  setupFeePct: number;
+}
+
 export interface AppSettings {
   language: Language | null;
   defaultRegion: Region;
   activeProfileId: string | null;
+  marketFees: MarketFees;
 }
 
 export interface SettingsPatch {
   language?: Language;
   defaultRegion?: Region;
+  marketFees?: MarketFees;
 }
 
 export const WIDGET_KEYS = ["profile", "goals", "shortcuts", "data_sources"] as const;
@@ -124,6 +134,257 @@ export interface SystemInfo {
 export interface BackupSummary {
   profiles: number;
   goals: number;
+  netWorthEntries: number;
+  builds: number;
+  progressionTracks: number;
+}
+
+// ── Catalogue (community source: ao-data/ao-bin-dumps) ──────────────────────
+
+/** Display and storage order of equipment slots. */
+export const EQUIPMENT_SLOTS = [
+  "main_hand",
+  "off_hand",
+  "head",
+  "armor",
+  "shoes",
+  "cape",
+  "bag",
+  "mount",
+  "food",
+  "potion",
+] as const;
+export type EquipmentSlot = (typeof EQUIPMENT_SLOTS)[number];
+
+export interface CatalogItem {
+  /** Game identifier incl. enchantment, e.g. `T4_BAG@1`. Language independent. */
+  itemId: string;
+  baseId: string;
+  tier: number | null;
+  enchantment: number;
+  nameEn: string | null;
+  nameFr: string | null;
+  /** `null` for items that cannot be equipped. */
+  slot: EquipmentSlot | null;
+  twoHanded: boolean;
+  /** Base item power from the game data (normal quality, no mastery bonus). */
+  itemPower: number | null;
+}
+
+export interface CatalogStatus {
+  itemCount: number;
+  /** 0 with items means the catalogue predates equipment data: it must be updated. */
+  equipmentCount: number;
+  importedAt: string | null;
+  sourceUrl: string;
+}
+
+export interface ItemSearch {
+  text: string;
+  tier?: number | null;
+  enchantment?: number | null;
+  slot?: EquipmentSlot | null;
+  limit?: number;
+}
+
+export interface ItemDetail {
+  item: CatalogItem;
+  variants: CatalogItem[];
+}
+
+// ── Market (community source: Albion Online Data Project) ───────────────────
+
+export const MARKET_LOCATIONS = [
+  "bridgewatch",
+  "caerleon",
+  "fort_sterling",
+  "lymhurst",
+  "martlock",
+  "thetford",
+  "brecilien",
+  "black_market",
+] as const;
+export type MarketLocation = (typeof MARKET_LOCATIONS)[number];
+
+export const QUALITIES = [1, 2, 3, 4, 5] as const;
+export type Quality = (typeof QUALITIES)[number];
+
+/** One location × quality line. `null` = no data at the source (never zero). */
+export interface MarketPrice {
+  location: MarketLocation;
+  quality: number;
+  sellPriceMin: number | null;
+  sellPriceMinAt: string | null;
+  sellPriceMax: number | null;
+  sellPriceMaxAt: string | null;
+  buyPriceMin: number | null;
+  buyPriceMinAt: string | null;
+  buyPriceMax: number | null;
+  buyPriceMaxAt: string | null;
+  provider: string;
+  retrievedAt: string;
+}
+
+export interface ItemPrices {
+  itemId: string;
+  region: Region;
+  prices: MarketPrice[];
+}
+
+export type TimeScale = "1" | "6" | "24";
+
+export interface HistoryPoint {
+  observedAt: string;
+  avgPrice: number;
+  itemCount: number;
+}
+
+export interface HistorySeries {
+  location: MarketLocation;
+  quality: number;
+  points: HistoryPoint[];
+}
+
+export interface ItemHistory {
+  itemId: string;
+  region: Region;
+  quality: number;
+  timeScale: TimeScale;
+  series: HistorySeries[];
+  retrievedAt: string | null;
+}
+
+// ── Net worth (manual) ───────────────────────────────────────────────────────
+
+export interface NetWorthEntry {
+  id: string;
+  profileId: string;
+  /** Calendar date `YYYY-MM-DD`. */
+  recordedOn: string;
+  liquidSilver: number;
+  assetsEstimate: number | null;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NetWorthInput {
+  recordedOn: string;
+  liquidSilver: number;
+  assetsEstimate: number | null;
+  note: string | null;
+}
+
+// ── Builds ───────────────────────────────────────────────────────────────────
+
+export const BUILD_CONTENTS = ["pve", "pvp", "gathering", "other"] as const;
+export type BuildContent = (typeof BUILD_CONTENTS)[number];
+
+export const GROUP_SIZES = ["solo", "group", "zvz"] as const;
+export type GroupSize = (typeof GROUP_SIZES)[number];
+
+export interface BuildSlot {
+  slot: EquipmentSlot;
+  itemId: string;
+  quality: number;
+  /** Absent when the item is not in the local catalogue. */
+  item?: CatalogItem;
+}
+
+export interface Build {
+  id: string;
+  name: string;
+  content: BuildContent;
+  groupSize: GroupSize | null;
+  notes: string | null;
+  favorite: boolean;
+  tags: string[];
+  /** In `EQUIPMENT_SLOTS` order; empty slots are absent. */
+  slots: BuildSlot[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BuildSlotInput {
+  slot: EquipmentSlot;
+  itemId: string;
+  quality: number;
+}
+
+export interface BuildInput {
+  name: string;
+  content: BuildContent;
+  groupSize: GroupSize | null;
+  notes: string | null;
+  tags: string[];
+  slots: BuildSlotInput[];
+}
+
+export interface CostLine {
+  slot: EquipmentSlot;
+  itemId: string;
+  quality: number;
+  /** Lowest cached sell order of this quality or better; `null` = no price known. */
+  unitPrice: number | null;
+  location: MarketLocation | null;
+  offerQuality: number | null;
+  observedAt: string | null;
+}
+
+export interface BuildCost {
+  buildId: string;
+  region: Region;
+  lines: CostLine[];
+  /** Sum of known prices only: incomplete whenever `missing > 0`. */
+  knownTotal: number;
+  missing: number;
+  oldestObservedAt: string | null;
+  retrievedAt: string | null;
+}
+
+// ── Progression (manual) ─────────────────────────────────────────────────────
+
+export const TRACK_KINDS = ["mastery", "specialization", "other"] as const;
+export type TrackKind = (typeof TRACK_KINDS)[number];
+
+export interface ProgressEntry {
+  id: string;
+  trackId: string;
+  /** Calendar date `YYYY-MM-DD`. */
+  recordedOn: string;
+  level: number;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface ProgressionTrack {
+  id: string;
+  profileId: string;
+  name: string;
+  kind: TrackKind;
+  targetLevel: number | null;
+  notes: string | null;
+  /** Oldest first; the current level is the last entry's. */
+  entries: ProgressEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TrackInput {
+  name: string;
+  kind: TrackKind;
+  targetLevel: number | null;
+  notes: string | null;
+}
+
+export interface EntryInput {
+  recordedOn: string;
+  level: number;
+  note: string | null;
+}
+
+export interface NewTrackInput extends TrackInput {
+  initial: EntryInput | null;
 }
 
 export type AppErrorCode =
@@ -133,6 +394,9 @@ export type AppErrorCode =
   | "serialization"
   | "io"
   | "invalid_backup"
+  | "network"
+  | "rate_limited"
+  | "provider"
   | "ipc_unavailable"
   | "unknown";
 
@@ -156,6 +420,42 @@ export interface Commands {
   get_system_info: { args: Record<string, never>; result: SystemInfo };
   export_backup: { args: { path: string }; result: BackupSummary };
   import_backup: { args: { path: string }; result: BackupSummary };
+  get_catalog_status: { args: Record<string, never>; result: CatalogStatus };
+  import_catalog: { args: Record<string, never>; result: CatalogStatus };
+  search_items: { args: { query: ItemSearch }; result: CatalogItem[] };
+  get_item: { args: { itemId: string }; result: ItemDetail };
+  get_cached_prices: { args: { itemId: string; region: Region }; result: ItemPrices };
+  refresh_prices: { args: { itemId: string; region: Region }; result: ItemPrices };
+  get_cached_history: {
+    args: { itemId: string; region: Region; quality: number; timeScale: TimeScale };
+    result: ItemHistory;
+  };
+  refresh_history: {
+    args: { itemId: string; region: Region; quality: number; timeScale: TimeScale };
+    result: ItemHistory;
+  };
+  list_net_worth: { args: { profileId: string }; result: NetWorthEntry[] };
+  create_net_worth: { args: { profileId: string; input: NetWorthInput }; result: NetWorthEntry };
+  update_net_worth: { args: { id: string; input: NetWorthInput }; result: NetWorthEntry };
+  delete_net_worth: { args: { id: string }; result: null };
+  list_builds: { args: Record<string, never>; result: Build[] };
+  get_build: { args: { id: string }; result: Build };
+  create_build: { args: { input: BuildInput }; result: Build };
+  update_build: { args: { id: string; input: BuildInput }; result: Build };
+  duplicate_build: { args: { id: string; name: string }; result: Build };
+  set_build_favorite: { args: { id: string; favorite: boolean }; result: Build };
+  delete_build: { args: { id: string }; result: null };
+  get_build_cost: { args: { id: string; region: Region }; result: BuildCost };
+  refresh_build_cost: { args: { id: string; region: Region }; result: BuildCost };
+  list_progression: { args: { profileId: string }; result: ProgressionTrack[] };
+  create_progression_track: {
+    args: { profileId: string; input: NewTrackInput };
+    result: ProgressionTrack;
+  };
+  update_progression_track: { args: { id: string; input: TrackInput }; result: ProgressionTrack };
+  delete_progression_track: { args: { id: string }; result: null };
+  add_progression_entry: { args: { trackId: string; input: EntryInput }; result: ProgressionTrack };
+  delete_progression_entry: { args: { id: string }; result: ProgressionTrack };
 }
 
 export type CommandName = keyof Commands;

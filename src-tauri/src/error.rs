@@ -27,6 +27,18 @@ pub enum AppError {
 
     #[error("invalid backup file: {0}")]
     InvalidBackup(String),
+
+    /// The remote service could not be reached (offline, DNS, timeout, TLS).
+    #[error("network error: {0}")]
+    Network(String),
+
+    /// The provider asked us to slow down (HTTP 429). No request is sent before the delay.
+    #[error("rate limited by provider, retry in {retry_after_secs}s")]
+    RateLimited { retry_after_secs: u64 },
+
+    /// The provider answered with an unexpected status or payload.
+    #[error("provider error: {0}")]
+    Provider(String),
 }
 
 impl AppError {
@@ -42,6 +54,9 @@ impl AppError {
             Self::Serialization(_) => "serialization",
             Self::Io(_) => "io",
             Self::InvalidBackup(_) => "invalid_backup",
+            Self::Network(_) => "network",
+            Self::RateLimited { .. } => "rate_limited",
+            Self::Provider(_) => "provider",
         }
     }
 }
@@ -53,6 +68,8 @@ struct ErrorPayload<'a> {
     message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     field: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    retry_after_secs: Option<u64>,
 }
 
 impl Serialize for AppError {
@@ -61,7 +78,12 @@ impl Serialize for AppError {
             Self::Validation { field, .. } => Some(*field),
             _ => None,
         };
-        ErrorPayload { code: self.code(), message: self.to_string(), field }.serialize(serializer)
+        let retry_after_secs = match self {
+            Self::RateLimited { retry_after_secs } => Some(*retry_after_secs),
+            _ => None,
+        };
+        ErrorPayload { code: self.code(), message: self.to_string(), field, retry_after_secs }
+            .serialize(serializer)
     }
 }
 

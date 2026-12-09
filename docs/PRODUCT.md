@@ -19,8 +19,8 @@ elegant and reliable desktop app.
 | Profiles (multi-profile, region EU/Americas/Asia, active profile) | ✅ Increment 1 |
 | Goals (create, edit, complete/reopen, delete, numeric progress, due date) | ✅ Increment 1 |
 | Settings (language, default region, active profile, backup export/import, diagnostics) | ✅ Increment 1 |
-| Economy & market | Phase 2 |
-| Builds, character progression | Phase 3 |
+| Economy & market (prices by city, history, margin calculator, net worth) | ✅ Increment 2 |
+| Builds (library, editor, cost estimate, comparison), progression | ✅ Increment 3 |
 | Island & crafting | Phase 4 |
 | World & activities/guides | Phase 5 |
 

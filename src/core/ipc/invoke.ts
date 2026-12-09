@@ -5,18 +5,21 @@ import type { AppErrorCode, CommandName, Commands } from "@/core/contracts";
 export class AppError extends Error {
   readonly code: AppErrorCode;
   readonly field: string | undefined;
+  /** Seconds to wait before retrying, for `rate_limited` errors. */
+  readonly retryAfterSecs: number | undefined;
 
-  constructor(code: AppErrorCode, message: string, field?: string) {
+  constructor(code: AppErrorCode, message: string, field?: string, retryAfterSecs?: number) {
     super(message);
     this.name = "AppError";
     this.code = code;
     this.field = field;
+    this.retryAfterSecs = retryAfterSecs;
   }
 }
 
 function isErrorPayload(
   value: unknown,
-): value is { code: string; message: string; field?: string } {
+): value is { code: string; message: string; field?: string; retryAfterSecs?: number } {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -34,13 +37,17 @@ const KNOWN_CODES: readonly AppErrorCode[] = [
   "serialization",
   "io",
   "invalid_backup",
+  "network",
+  "rate_limited",
+  "provider",
 ];
 
 export function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (isErrorPayload(error)) {
     const code = KNOWN_CODES.find((c) => c === error.code) ?? "unknown";
-    return new AppError(code, error.message, error.field);
+    const retry = typeof error.retryAfterSecs === "number" ? error.retryAfterSecs : undefined;
+    return new AppError(code, error.message, error.field, retry);
   }
   if (error instanceof Error) return new AppError("unknown", error.message);
   return new AppError("unknown", String(error));

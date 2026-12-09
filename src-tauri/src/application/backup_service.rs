@@ -9,14 +9,20 @@ use sqlx::SqlitePool;
 use crate::{
     domain::{
         backup::{BACKUP_FORMAT, BACKUP_VERSION, Backup, BackupSummary},
+        build::{Build, BuildInput, BuildSlotInput},
         dashboard::{WidgetLayoutEntry, validate_layout},
         goal::{Goal, GoalInput},
+        net_worth::{NetWorthEntry, NetWorthInput},
         profile::{Profile, ProfileInput},
+        progression::{EntryInput, ProgressionTrack, TrackInput},
         settings::keys,
         time::now_utc,
     },
     error::{AppError, AppResult},
-    infrastructure::database::{dashboard_repo, goal_repo, profile_repo, settings_repo},
+    infrastructure::database::{
+        build_repo::{self, NewBuild},
+        dashboard_repo, goal_repo, net_worth_repo, profile_repo, progression_repo, settings_repo,
+    },
 };
 
 pub async fn build(pool: &SqlitePool, app_version: &str) -> AppResult<Backup> {
@@ -30,6 +36,17 @@ pub async fn build(pool: &SqlitePool, app_version: &str) -> AppResult<Backup> {
         profiles: profile_repo::list(&mut conn).await?,
         goals: goal_repo::list_all(&mut conn).await?,
         dashboard_widgets: dashboard_repo::list(&mut conn).await?,
+        net_worth: net_worth_repo::list_all(&mut conn).await?,
+        // Catalogue entries are reference data: only item ids are exported.
+        builds: build_repo::list(&mut conn)
+            .await?
+            .into_iter()
+            .map(|mut b| {
+                b.slots.iter_mut().for_each(|s| s.item = None);
+                b
+            })
+            .collect(),
+        progression: progression_repo::list_all(&mut conn).await?,
     })
 }
 
@@ -69,9 +86,17 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
     // bypass the rules enforced by the UI.
     let profiles = backup.profiles.iter().map(validated_profile).collect::<AppResult<Vec<_>>>()?;
     let goals = backup.goals.iter().map(validated_goal).collect::<AppResult<Vec<_>>>()?;
+    let net_worth =
+        backup.net_worth.iter().map(validated_net_worth).collect::<AppResult<Vec<_>>>()?;
+    let builds = backup.builds.iter().map(validated_build).collect::<AppResult<Vec<_>>>()?;
+    let progression =
+        backup.progression.iter().map(validated_track).collect::<AppResult<Vec<_>>>()?;
 
     let now = now_utc();
     let mut tx = pool.begin().await?;
+    build_repo::delete_all(&mut tx).await?;
+    progression_repo::delete_all(&mut tx).await?;
+    net_worth_repo::delete_all(&mut tx).await?;
     goal_repo::delete_all(&mut tx).await?;
     profile_repo::delete_all(&mut tx).await?;
     for key in keys::ALL {
@@ -83,6 +108,28 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
     for goal in &goals {
         goal_repo::insert(&mut tx, goal).await?;
     }
+    for entry in &net_worth {
+        net_worth_repo::insert(&mut tx, entry).await?;
+    }
+    for (build, input) in &builds {
+        build_repo::insert(
+            &mut tx,
+            NewBuild {
+                id: &build.id,
+                input,
+                favorite: build.favorite,
+                created_at: &build.created_at,
+                updated_at: &build.updated_at,
+            },
+        )
+        .await?;
+    }
+    for track in &progression {
+        progression_repo::insert_track(&mut tx, track).await?;
+        for entry in &track.entries {
+            progression_repo::insert_entry(&mut tx, entry).await?;
+        }
+    }
     if let Some(language) = backup.settings.language {
         settings_repo::set(&mut tx, keys::LANGUAGE, &language, &now).await?;
     }
@@ -90,13 +137,81 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
         .await?;
     settings_repo::set(&mut tx, keys::ACTIVE_PROFILE_ID, &backup.settings.active_profile_id, &now)
         .await?;
+    let fees = backup
+        .settings
+        .market_fees
+        .validated()
+        .map_err(|e| AppError::InvalidBackup(format!("market fees: {e}")))?;
+    settings_repo::set(&mut tx, keys::MARKET_FEES, &fees, &now).await?;
     for (position, entry) in layout.iter().enumerate() {
         dashboard_repo::upsert(&mut tx, &entry.key, position as i64, entry.enabled, &now).await?;
     }
     tx.commit().await?;
 
     log::info!("backup restored ({} profiles, {} goals)", profiles.len(), goals.len());
-    Ok(BackupSummary { profiles: profiles.len(), goals: goals.len() })
+    Ok(BackupSummary {
+        profiles: profiles.len(),
+        goals: goals.len(),
+        net_worth_entries: net_worth.len(),
+        builds: builds.len(),
+        progression_tracks: progression.len(),
+    })
+}
+
+/// Builds are checked with the domain rules only: the catalogue may not be downloaded yet.
+fn validated_build(b: &Build) -> AppResult<(Build, BuildInput)> {
+    let input = BuildInput {
+        name: b.name.clone(),
+        content: b.content,
+        group_size: b.group_size,
+        notes: b.notes.clone(),
+        tags: b.tags.clone(),
+        slots: b
+            .slots
+            .iter()
+            .map(|s| BuildSlotInput {
+                slot: s.slot,
+                item_id: s.item_id.clone(),
+                quality: s.quality,
+            })
+            .collect(),
+    }
+    .validated()
+    .map_err(|e| AppError::InvalidBackup(format!("build {}: {e}", b.id)))?;
+    Ok((b.clone(), input))
+}
+
+fn validated_track(t: &ProgressionTrack) -> AppResult<ProgressionTrack> {
+    let invalid = |e: AppError| AppError::InvalidBackup(format!("progression {}: {e}", t.id));
+    let input = TrackInput {
+        name: t.name.clone(),
+        kind: t.kind,
+        target_level: t.target_level,
+        notes: t.notes.clone(),
+    }
+    .validated()
+    .map_err(invalid)?;
+    let mut entries = Vec::with_capacity(t.entries.len());
+    for e in &t.entries {
+        let v =
+            EntryInput { recorded_on: e.recorded_on.clone(), level: e.level, note: e.note.clone() }
+                .validated()
+                .map_err(invalid)?;
+        entries.push(crate::domain::progression::ProgressEntry {
+            recorded_on: v.recorded_on,
+            level: v.level,
+            note: v.note,
+            ..e.clone()
+        });
+    }
+    Ok(ProgressionTrack {
+        name: input.name,
+        kind: input.kind,
+        target_level: input.target_level,
+        notes: input.notes,
+        entries,
+        ..t.clone()
+    })
 }
 
 fn validated_profile(p: &Profile) -> AppResult<Profile> {
@@ -115,6 +230,24 @@ fn validated_profile(p: &Profile) -> AppResult<Profile> {
         guild_name: input.guild_name,
         notes: input.notes,
         ..p.clone()
+    })
+}
+
+fn validated_net_worth(e: &NetWorthEntry) -> AppResult<NetWorthEntry> {
+    let input = NetWorthInput {
+        recorded_on: e.recorded_on.clone(),
+        liquid_silver: e.liquid_silver,
+        assets_estimate: e.assets_estimate,
+        note: e.note.clone(),
+    }
+    .validated()
+    .map_err(|err| AppError::InvalidBackup(format!("net worth entry {}: {err}", e.id)))?;
+    Ok(NetWorthEntry {
+        recorded_on: input.recorded_on,
+        liquid_silver: input.liquid_silver,
+        assets_estimate: input.assets_estimate,
+        note: input.note,
+        ..e.clone()
     })
 }
 
@@ -143,9 +276,16 @@ fn validated_goal(g: &Goal) -> AppResult<Goal> {
 mod tests {
     use super::*;
     use crate::{
-        application::{goal_service, profile_service, settings_service, test_support},
+        application::{
+            build_service, goal_service, net_worth_service, profile_service,
+            progression_service::{self, NewTrackInput},
+            settings_service, test_support,
+        },
         domain::{
+            build::{BuildContent, GroupSize},
             goal::{GoalCategory, GoalStatus},
+            item::EquipmentSlot,
+            progression::TrackKind,
             settings::{Language, SettingsPatch},
         },
     };
@@ -168,9 +308,59 @@ mod tests {
         .await
         .unwrap();
         goal_service::set_status(&pool, &g.id, GoalStatus::Completed).await.unwrap();
+        net_worth_service::create(
+            &pool,
+            &p.id,
+            NetWorthInput {
+                recorded_on: "2026-12-09".into(),
+                liquid_silver: 3_000_000,
+                assets_estimate: Some(10_000_000),
+                note: None,
+            },
+        )
+        .await
+        .unwrap();
         settings_service::update(
             &pool,
-            SettingsPatch { language: Some(Language::English), default_region: None },
+            SettingsPatch { language: Some(Language::English), ..Default::default() },
+        )
+        .await
+        .unwrap();
+        let b = build_service::create(
+            &pool,
+            BuildInput {
+                name: "Arc corrompu".into(),
+                content: BuildContent::Pvp,
+                group_size: Some(GroupSize::Solo),
+                notes: None,
+                tags: vec!["Solo".into()],
+                // No catalogue in this database: the item is kept as an unknown id.
+                slots: vec![BuildSlotInput {
+                    slot: EquipmentSlot::MainHand,
+                    item_id: "T4_2H_BOW".into(),
+                    quality: 3,
+                }],
+            },
+        )
+        .await
+        .unwrap();
+        build_service::set_favorite(&pool, &b.id, true).await.unwrap();
+        progression_service::create_track(
+            &pool,
+            &p.id,
+            NewTrackInput {
+                track: TrackInput {
+                    name: "Arc long".into(),
+                    kind: TrackKind::Specialization,
+                    target_level: Some(100),
+                    notes: None,
+                },
+                initial: Some(EntryInput {
+                    recorded_on: "2026-12-01".into(),
+                    level: 40,
+                    note: None,
+                }),
+            },
         )
         .await
         .unwrap();
@@ -185,12 +375,26 @@ mod tests {
         let target = test_support::pool().await;
         test_support::profile(&target, "To be replaced").await;
         let summary = restore(&target, backup.clone()).await.unwrap();
-        assert_eq!(summary, BackupSummary { profiles: 1, goals: 1 });
+        assert_eq!(
+            summary,
+            BackupSummary {
+                profiles: 1,
+                goals: 1,
+                net_worth_entries: 1,
+                builds: 1,
+                progression_tracks: 1
+            }
+        );
 
         let restored = build(&target, "0.1.0").await.unwrap();
         assert_eq!(restored.profiles, backup.profiles);
         assert_eq!(restored.goals, backup.goals);
+        assert_eq!(restored.net_worth, backup.net_worth);
         assert_eq!(restored.settings, backup.settings);
+        assert_eq!(restored.builds, backup.builds);
+        assert!(restored.builds[0].favorite);
+        assert_eq!(restored.progression, backup.progression);
+        assert_eq!(restored.progression[0].entries.len(), 1);
     }
 
     #[tokio::test]
@@ -218,5 +422,29 @@ mod tests {
         let summary = import_from_file(&target, &path).await.unwrap();
         assert_eq!(summary.profiles, 1);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[tokio::test]
+    async fn version_1_backups_are_still_accepted() {
+        let source = seeded().await;
+        let backup = build(&source, "0.1.0").await.unwrap();
+        let mut json = serde_json::to_value(&backup).unwrap();
+        json["version"] = 1.into();
+        json.as_object_mut().unwrap().remove("netWorth");
+        json.as_object_mut().unwrap().remove("builds");
+        json.as_object_mut().unwrap().remove("progression");
+        json["settings"].as_object_mut().unwrap().remove("marketFees");
+        let v1: Backup = serde_json::from_value(json).unwrap();
+
+        let target = test_support::pool().await;
+        let summary = restore(&target, v1).await.unwrap();
+        assert_eq!(
+            (summary.net_worth_entries, summary.builds, summary.progression_tracks),
+            (0, 0, 0)
+        );
+        assert_eq!(
+            settings_service::get(&target).await.unwrap().market_fees,
+            crate::domain::market::MarketFees::default()
+        );
     }
 }

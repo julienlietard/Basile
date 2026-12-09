@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { i18n } from "@/core/i18n";
-import { installFakeBackend, makeGoal, makeProfile } from "@/test/fakeBackend";
+import { installFakeBackend, makeGoal, makeProfile, makeSettings } from "@/test/fakeBackend";
 import { renderApp } from "@/test/render";
 
 describe("first launch", () => {
@@ -39,7 +39,7 @@ describe("first launch", () => {
 });
 
 describe("dashboard", () => {
-  it("shows the active profile, its goals and unconfigured sources without fake values", async () => {
+  it("shows the active profile, its goals and community sources without fake values", async () => {
     const profile = makeProfile({ characterName: "Basilus", guildName: "Les Obsidiens" });
     installFakeBackend({
       profiles: [profile],
@@ -51,7 +51,7 @@ describe("dashboard", () => {
         }),
         makeGoal(profile.id, { title: "Ancien objectif", status: "completed" }),
       ],
-      settings: { language: "fr-FR", defaultRegion: "europe", activeProfileId: profile.id },
+      settings: makeSettings({ activeProfileId: profile.id }),
     });
     renderApp("/");
 
@@ -59,7 +59,7 @@ describe("dashboard", () => {
     expect(await screen.findByText("Réunir 1M silver")).toBeInTheDocument();
     expect(screen.getByText("1 objectif en cours")).toBeInTheDocument();
     expect(screen.queryByText("Ancien objectif")).not.toBeInTheDocument();
-    expect(await screen.findByText("Non configurée")).toBeInTheDocument();
+    expect(await screen.findByText(/Données communautaires/)).toBeInTheDocument();
     // Unknown values are labelled explicitly; nothing pretends to be a price.
     expect(screen.getAllByText("Non renseigné").length).toBeGreaterThan(0);
     expect(screen.queryByText(/silver/i, { selector: "dd" })).not.toBeInTheDocument();
@@ -71,7 +71,7 @@ describe("goals", () => {
     const profile = makeProfile();
     const backend = installFakeBackend({
       profiles: [profile],
-      settings: { language: "fr-FR", defaultRegion: "europe", activeProfileId: profile.id },
+      settings: makeSettings({ activeProfileId: profile.id }),
     });
     const user = userEvent.setup();
     renderApp("/goals");
@@ -126,8 +126,8 @@ describe("navigation", () => {
     installFakeBackend();
     const user = userEvent.setup();
     renderApp("/");
-    await user.click(await screen.findByRole("link", { name: /Économie/ }));
-    expect(await screen.findByText("Prévu — phase 2")).toBeInTheDocument();
+    await user.click(await screen.findByRole("link", { name: /Île/ }));
+    expect(await screen.findByText("Prévu — phase 4")).toBeInTheDocument();
     expect(screen.getByText(/n'est pas encore disponible/)).toBeInTheDocument();
   });
 });

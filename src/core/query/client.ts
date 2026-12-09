@@ -22,4 +22,23 @@ export const queryKeys = {
   dashboardWidgets: ["dashboard", "widgets"] as const,
   dataSources: ["dataSources"] as const,
   systemInfo: ["systemInfo"] as const,
+  catalogStatus: ["catalog", "status"] as const,
+  catalogSearch: (
+    text: string,
+    tier: number | null,
+    enchantment: number | null,
+    slot: string | null,
+  ) => ["catalog", "search", text, tier, enchantment, slot] as const,
+  item: (itemId: string) => ["catalog", "item", itemId] as const,
+  catalogAll: ["catalog"] as const,
+  prices: (region: string, itemId: string) => ["market", "prices", region, itemId] as const,
+  history: (region: string, itemId: string, quality: number, timeScale: string) =>
+    ["market", "history", region, itemId, quality, timeScale] as const,
+  netWorth: (profileId: string) => ["netWorth", profileId] as const,
+  netWorthAll: ["netWorth"] as const,
+  builds: ["builds"] as const,
+  build: (id: string) => ["builds", "one", id] as const,
+  buildCost: (id: string, region: string) => ["builds", "cost", id, region] as const,
+  progression: (profileId: string) => ["progression", profileId] as const,
+  progressionAll: ["progression"] as const,
 };

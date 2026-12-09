@@ -15,7 +15,10 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
 use crate::{
-    infrastructure::database,
+    infrastructure::{
+        database,
+        integrations::{aodp::AodpClient, catalog::CatalogDownloader},
+    },
     state::{AppPaths, AppState},
 };
 
@@ -28,7 +31,15 @@ fn init_state(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error>> 
     log::info!("opening database at {}", database_path.display());
     let pool = tauri::async_runtime::block_on(database::connect(&database_path))?;
 
-    Ok(AppState { pool, paths: AppPaths { data_dir, database_path, log_dir } })
+    // Identifies the application only: no user or machine data.
+    let user_agent =
+        format!("Basile/{} (Albion Online desktop companion)", app.package_info().version);
+    Ok(AppState {
+        pool,
+        paths: AppPaths { data_dir, database_path, log_dir },
+        market: AodpClient::new(&user_agent)?,
+        catalog: CatalogDownloader::new(&user_agent)?,
+    })
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -78,6 +89,33 @@ pub fn run() {
             commands::goals::update_goal,
             commands::goals::set_goal_status,
             commands::goals::delete_goal,
+            commands::market::get_catalog_status,
+            commands::market::import_catalog,
+            commands::market::search_items,
+            commands::market::get_item,
+            commands::market::get_cached_prices,
+            commands::market::refresh_prices,
+            commands::market::get_cached_history,
+            commands::market::refresh_history,
+            commands::net_worth::list_net_worth,
+            commands::net_worth::create_net_worth,
+            commands::net_worth::update_net_worth,
+            commands::net_worth::delete_net_worth,
+            commands::builds::list_builds,
+            commands::builds::get_build,
+            commands::builds::create_build,
+            commands::builds::update_build,
+            commands::builds::duplicate_build,
+            commands::builds::set_build_favorite,
+            commands::builds::delete_build,
+            commands::builds::get_build_cost,
+            commands::builds::refresh_build_cost,
+            commands::progression::list_progression,
+            commands::progression::create_progression_track,
+            commands::progression::update_progression_track,
+            commands::progression::delete_progression_track,
+            commands::progression::add_progression_entry,
+            commands::progression::delete_progression_entry,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::set_active_profile,

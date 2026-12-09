@@ -1,0 +1,331 @@
+{
+  "items": {
+    "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "shopcategories": {
+      "shopcategory": []
+    },
+    "equipmentitem": [
+      {
+        "@uniquename": "T4_BAG",
+        "@slottype": "bag",
+        "@shopcategory": "bags",
+        "@shopsubcategory1": "bags",
+        "@itempower": "700",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "800"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "900"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1000"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1100"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "T4_OFF_SHIELD",
+        "@slottype": "offhand",
+        "@shopcategory": "offhands",
+        "@shopsubcategory1": "shieldtype",
+        "@itempower": "700",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "800"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "900"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1000"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1100"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "T4_HEAD_PLATE_SET1",
+        "@slottype": "head",
+        "@shopcategory": "head",
+        "@shopsubcategory1": "plate_helmet",
+        "@itempower": "700",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "800"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "900"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1000"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1100"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "T4_ARMOR_PLATE_SET1",
+        "@slottype": "armor",
+        "@shopcategory": "armors",
+        "@shopsubcategory1": "plate_armor",
+        "@itempower": "700",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "800"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "900"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1000"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1100"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "T4_SHOES_PLATE_SET1",
+        "@slottype": "shoes",
+        "@shopcategory": "shoes",
+        "@shopsubcategory1": "plate_shoes",
+        "@itempower": "700",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "800"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "900"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1000"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1100"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "T4_CAPE",
+        "@slottype": "cape",
+        "@shopcategory": "capes",
+        "@shopsubcategory1": "accessoires_capes_capes",
+        "@itempower": "700",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "800"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "900"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1000"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1100"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "UNIQUE_OFF_VANITY_WEDDING_DRESS",
+        "@slottype": "offhand",
+        "@shopcategory": "vanity",
+        "@shopsubcategory1": "offhands",
+        "@itempower": "500",
+        "@tier": "3"
+      }
+    ],
+    "weapon": [
+      {
+        "@uniquename": "T4_2H_BOW",
+        "@slottype": "mainhand",
+        "@shopcategory": "weapons",
+        "@shopsubcategory1": "bow",
+        "@twohanded": "true",
+        "@itempower": "700",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "800"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "900"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1000"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1100"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "T8_2H_BOW",
+        "@slottype": "mainhand",
+        "@shopcategory": "weapons",
+        "@shopsubcategory1": "bow",
+        "@twohanded": "true",
+        "@itempower": "1100",
+        "@tier": "8",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "1200"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "1300"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1400"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1500"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "T4_MAIN_SWORD",
+        "@slottype": "mainhand",
+        "@shopcategory": "weapons",
+        "@shopsubcategory1": "sword",
+        "@twohanded": "false",
+        "@itempower": "700",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1",
+              "@itempower": "800"
+            },
+            {
+              "@enchantmentlevel": "2",
+              "@itempower": "900"
+            },
+            {
+              "@enchantmentlevel": "3",
+              "@itempower": "1000"
+            },
+            {
+              "@enchantmentlevel": "4",
+              "@itempower": "1100"
+            }
+          ]
+        }
+      }
+    ],
+    "mount": {
+      "@uniquename": "T4_MOUNT_HORSE",
+      "@slottype": "mount",
+      "@shopcategory": "mounts",
+      "@shopsubcategory1": "basemounts",
+      "@itempower": "700",
+      "@tier": "4"
+    },
+    "consumableitem": [
+      {
+        "@uniquename": "T4_MEAL_STEW",
+        "@slottype": "food",
+        "@shopcategory": "consumables",
+        "@shopsubcategory1": "food",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1"
+            },
+            {
+              "@enchantmentlevel": "2"
+            },
+            {
+              "@enchantmentlevel": "3"
+            }
+          ]
+        }
+      },
+      {
+        "@uniquename": "T4_POTION_HEAL",
+        "@slottype": "potion",
+        "@shopcategory": "consumables",
+        "@shopsubcategory1": "potions",
+        "@tier": "4",
+        "enchantments": {
+          "enchantment": [
+            {
+              "@enchantmentlevel": "1"
+            },
+            {
+              "@enchantmentlevel": "2"
+            },
+            {
+              "@enchantmentlevel": "3"
+            }
+          ]
+        }
+      }
+    ],
+    "simpleitem": [
+      {
+        "@uniquename": "T3_FIBER",
+        "@shopcategory": "resources"
+      }
+    ]
+  }
+}

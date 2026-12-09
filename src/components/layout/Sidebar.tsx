@@ -1,7 +1,13 @@
 import { NavLink } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
-import { adventureNav, plannedModules, settingsNav } from "@/app/navigation";
+import {
+  adventureNav,
+  characterNav,
+  economyNav,
+  plannedModules,
+  settingsNav,
+} from "@/app/navigation";
 import { cn } from "@/core/utils/cn";
 import { ProfileSwitcher } from "./ProfileSwitcher";
 
@@ -76,6 +82,18 @@ export function Sidebar() {
         <div className="flex flex-col gap-0.5">
           <p className="px-2.5 pb-1.5 text-[12px] text-fg-muted">{t("nav.groupAdventure")}</p>
           {adventureNav.map((item) => (
+            <NavEntry key={item.to} to={item.to} label={t(item.labelKey)} icon={item.icon} />
+          ))}
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <p className="px-2.5 pb-1.5 text-[12px] text-fg-muted">{t("nav.groupCharacter")}</p>
+          {characterNav.map((item) => (
+            <NavEntry key={item.to} to={item.to} label={t(item.labelKey)} icon={item.icon} />
+          ))}
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <p className="px-2.5 pb-1.5 text-[12px] text-fg-muted">{t("nav.groupEconomy")}</p>
+          {economyNav.map((item) => (
             <NavEntry key={item.to} to={item.to} label={t(item.labelKey)} icon={item.icon} />
           ))}
         </div>

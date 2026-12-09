@@ -1,8 +1,17 @@
 import { createHashRouter, Navigate, type RouteObject } from "react-router";
+import { BuildCreatePage, BuildEditPage } from "@/modules/builds/BuildEditorPage";
+import { BuildPage } from "@/modules/builds/BuildPage";
+import { BuildsPage } from "@/modules/builds/BuildsPage";
+import { ComparePage } from "@/modules/builds/ComparePage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
+import { CalculatorPage } from "@/modules/calculator/CalculatorPage";
 import { GoalsPage } from "@/modules/goals/GoalsPage";
+import { ItemPage } from "@/modules/market/ItemPage";
+import { MarketPage } from "@/modules/market/MarketPage";
+import { NetWorthPage } from "@/modules/networth/NetWorthPage";
 import { PlannedModulePage } from "@/modules/planned/PlannedModulePage";
 import { ProfilesPage } from "@/modules/profile/ProfilesPage";
+import { ProgressionPage } from "@/modules/progression/ProgressionPage";
 import { SettingsPage } from "@/modules/settings/SettingsPage";
 import { AppShell } from "./layouts/AppShell";
 import { plannedModules } from "./navigation";
@@ -15,6 +24,16 @@ export const routes: RouteObject[] = [
       { index: true, element: <DashboardPage /> },
       { path: "profiles", element: <ProfilesPage /> },
       { path: "goals", element: <GoalsPage /> },
+      { path: "market", element: <MarketPage /> },
+      { path: "market/:itemId", element: <ItemPage /> },
+      { path: "calculator", element: <CalculatorPage /> },
+      { path: "net-worth", element: <NetWorthPage /> },
+      { path: "builds", element: <BuildsPage /> },
+      { path: "builds/new", element: <BuildCreatePage /> },
+      { path: "builds/compare", element: <ComparePage /> },
+      { path: "builds/:buildId", element: <BuildPage /> },
+      { path: "builds/:buildId/edit", element: <BuildEditPage /> },
+      { path: "progression", element: <ProgressionPage /> },
       { path: "settings", element: <SettingsPage /> },
       ...plannedModules.map((m) => ({
         path: m.key,

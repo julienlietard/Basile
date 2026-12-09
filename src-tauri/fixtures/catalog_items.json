@@ -1,0 +1,226 @@
+[
+  {
+    "LocalizationNameVariable": "@ITEMS_UNIQUE_HIDEOUT",
+    "LocalizationDescriptionVariable": "@ITEMS_UNIQUE_HIDEOUT_DESC",
+    "LocalizedNames": {
+      "EN-US": "Hideout Construction Kit",
+      "FR-FR": "Kit de construction de repaire",
+      "DE-DE": "Unterschlupf-Baukasten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "1",
+    "UniqueName": "UNIQUE_HIDEOUT"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_QUESTITEM_TUTORIAL_HERETIC_PLANS",
+    "LocalizationDescriptionVariable": "@ITEMS_QUESTITEM_TUTORIAL_HERETIC_PLANS_DESC",
+    "LocalizedNames": null,
+    "LocalizedDescriptions": null,
+    "Index": "211",
+    "UniqueName": "QUESTITEM_TUTORIAL_HERETIC_PLANS"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_ORE_LEVEL1",
+    "LocalizationDescriptionVariable": "@ITEMS_ORE_DESC",
+    "LocalizedNames": {
+      "EN-US": "Uncommon Iron Ore",
+      "FR-FR": "Minerai de fer peu commun",
+      "DE-DE": "Ungewöhnliches Eisenerz"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "1005",
+    "UniqueName": "T4_ORE_LEVEL1@1"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T3_FIBER",
+    "LocalizationDescriptionVariable": "@ITEMS_FIBER_DESC",
+    "LocalizedNames": {
+      "EN-US": "Flax",
+      "FR-FR": "Lin",
+      "DE-DE": "Flachs"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "1054",
+    "UniqueName": "T3_FIBER"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_BAG",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_BAG_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Bag",
+      "FR-FR": "Sac de l'adepte",
+      "DE-DE": "Tasche des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "2888",
+    "UniqueName": "T4_BAG"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_BAG",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_BAG_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Bag",
+      "FR-FR": "Sac de l'adepte",
+      "DE-DE": "Tasche des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "2889",
+    "UniqueName": "T4_BAG@1"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T8_2H_BOW",
+    "LocalizationDescriptionVariable": "@ITEMS_T8_2H_BOW_DESC",
+    "LocalizedNames": {
+      "EN-US": "Elder's Bow",
+      "FR-FR": "Arc du sage",
+      "DE-DE": "Bogen des Ältesten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "6399",
+    "UniqueName": "T8_2H_BOW@3"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_2H_BOW",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_2H_BOW_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Bow",
+      "FR-FR": "Arc de l'adepte",
+      "DE-DE": "Bogen des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "6376",
+    "UniqueName": "T4_2H_BOW"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_MAIN_SWORD",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_MAIN_SWORD_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Broadsword",
+      "FR-FR": "Épée large de l'adepte",
+      "DE-DE": "Breitschwert des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "8610",
+    "UniqueName": "T4_MAIN_SWORD"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_MAIN_SWORD",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_MAIN_SWORD_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Broadsword",
+      "FR-FR": "Épée large de l'adepte",
+      "DE-DE": "Breitschwert des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "8611",
+    "UniqueName": "T4_MAIN_SWORD@1"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_OFF_SHIELD",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_OFF_SHIELD_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Shield",
+      "FR-FR": "Bouclier de l'adepte",
+      "DE-DE": "Schild des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "2054",
+    "UniqueName": "T4_OFF_SHIELD"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_HEAD_PLATE_SET1",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_HEAD_PLATE_SET1_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Soldier Helmet",
+      "FR-FR": "Casque de soldat de l'adepte",
+      "DE-DE": "Soldatenhelm des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "3445",
+    "UniqueName": "T4_HEAD_PLATE_SET1"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_ARMOR_PLATE_SET1",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_ARMOR_PLATE_SET1_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Soldier Armor",
+      "FR-FR": "Armure de soldat de l'adepte",
+      "DE-DE": "Soldatenrüstung des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "3472",
+    "UniqueName": "T4_ARMOR_PLATE_SET1"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_SHOES_PLATE_SET1",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_SHOES_PLATE_SET1_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Soldier Boots",
+      "FR-FR": "Bottes de soldat de l'adepte",
+      "DE-DE": "Soldatenstiefel des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "3499",
+    "UniqueName": "T4_SHOES_PLATE_SET1"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_CAPE",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_CAPE_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Cape",
+      "FR-FR": "Cape de l'adepte",
+      "DE-DE": "Umhang des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "2509",
+    "UniqueName": "T4_CAPE"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_MOUNT_HORSE",
+    "LocalizationDescriptionVariable": "@ITEMS_T4_MOUNT_HORSE_DESC",
+    "LocalizedNames": {
+      "EN-US": "Adept's Riding Horse",
+      "FR-FR": "Cheval de monte de l'adepte",
+      "DE-DE": "Reitpferd des Adepten"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "3029",
+    "UniqueName": "T4_MOUNT_HORSE"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_MEAL_STEW",
+    "LocalizationDescriptionVariable": "@ITEMS_MEAL_STEW_DESC",
+    "LocalizedNames": {
+      "EN-US": "Goat Stew",
+      "FR-FR": "Ragoût de chèvre",
+      "DE-DE": "Ziegeneintopf"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "836",
+    "UniqueName": "T4_MEAL_STEW"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_T4_POTION_HEAL",
+    "LocalizationDescriptionVariable": "@ITEMS_POTION_HEAL_DESC",
+    "LocalizedNames": {
+      "EN-US": "Healing Potion",
+      "FR-FR": "Potion de soin",
+      "DE-DE": "Lebenstrank"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "542",
+    "UniqueName": "T4_POTION_HEAL"
+  },
+  {
+    "LocalizationNameVariable": "@ITEMS_UNIQUE_OFF_VANITY_WEDDING_DRESS",
+    "LocalizationDescriptionVariable": "@ITEMS_UNIQUE_OFF_VANITY_WEDDING_DRESS_DESC",
+    "LocalizedNames": {
+      "EN-US": "Bridal Bouquet",
+      "FR-FR": "Bouquet de la mariée",
+      "DE-DE": "Brautstrauß"
+    },
+    "LocalizedDescriptions": null,
+    "Index": "11135",
+    "UniqueName": "UNIQUE_OFF_VANITY_WEDDING_DRESS"
+  }
+]

@@ -1,9 +1,14 @@
 //! SQLite access: connection pool, migrations and repositories.
 
+pub mod build_repo;
+pub mod catalog_repo;
 pub mod dashboard_repo;
 pub mod data_source_repo;
 pub mod goal_repo;
+pub mod market_repo;
+pub mod net_worth_repo;
 pub mod profile_repo;
+pub mod progression_repo;
 pub mod settings_repo;
 
 use std::{path::Path, time::Duration};

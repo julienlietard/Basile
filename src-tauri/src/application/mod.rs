@@ -2,9 +2,15 @@
 //! transactions. Commands stay thin and only delegate here.
 
 pub mod backup_service;
+pub mod build_service;
+pub mod catalog_service;
 pub mod dashboard_service;
 pub mod goal_service;
+pub mod market_service;
+pub mod net_worth_service;
+pub mod ports;
 pub mod profile_service;
+pub mod progression_service;
 pub mod settings_service;
 
 #[cfg(test)]

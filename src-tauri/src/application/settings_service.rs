@@ -2,6 +2,7 @@ use sqlx::{SqliteConnection, SqlitePool};
 
 use crate::{
     domain::{
+        market::MarketFees,
         profile::Region,
         settings::{AppSettings, Language, SettingsPatch, keys},
         time::now_utc,
@@ -15,10 +16,12 @@ pub(crate) async fn read(conn: &mut SqliteConnection) -> AppResult<AppSettings> 
     let language: Option<Language> = settings_repo::get(conn, keys::LANGUAGE).await?;
     let default_region: Option<Region> = settings_repo::get(conn, keys::DEFAULT_REGION).await?;
     let active: Option<Option<String>> = settings_repo::get(conn, keys::ACTIVE_PROFILE_ID).await?;
+    let market_fees: Option<MarketFees> = settings_repo::get(conn, keys::MARKET_FEES).await?;
     Ok(AppSettings {
         language,
         default_region: default_region.unwrap_or(defaults.default_region),
         active_profile_id: active.flatten(),
+        market_fees: market_fees.unwrap_or(defaults.market_fees),
     })
 }
 
@@ -35,6 +38,10 @@ pub async fn update(pool: &SqlitePool, patch: SettingsPatch) -> AppResult<AppSet
     }
     if let Some(region) = patch.default_region {
         settings_repo::set(&mut tx, keys::DEFAULT_REGION, &region, &now).await?;
+    }
+    if let Some(fees) = patch.market_fees {
+        let fees = fees.validated()?;
+        settings_repo::set(&mut tx, keys::MARKET_FEES, &fees, &now).await?;
     }
     let settings = read(&mut tx).await?;
     tx.commit().await?;
@@ -73,16 +80,19 @@ mod tests {
         let pool = test_support::pool().await;
         let s = update(
             &pool,
-            SettingsPatch { language: Some(Language::English), default_region: None },
+            SettingsPatch { language: Some(Language::English), ..Default::default() },
         )
         .await
         .unwrap();
         assert_eq!(s.language, Some(Language::English));
         assert_eq!(s.default_region, Region::Europe);
 
-        let s = update(&pool, SettingsPatch { language: None, default_region: Some(Region::Asia) })
-            .await
-            .unwrap();
+        let s = update(
+            &pool,
+            SettingsPatch { default_region: Some(Region::Asia), ..Default::default() },
+        )
+        .await
+        .unwrap();
         assert_eq!(s.language, Some(Language::English));
         assert_eq!(s.default_region, Region::Asia);
     }
@@ -98,5 +108,25 @@ mod tests {
         let s = set_active_profile(&pool, None).await.unwrap();
         assert_eq!(s.active_profile_id, None);
         let _ = a;
+    }
+
+    #[tokio::test]
+    async fn market_fees_default_then_validated_update() {
+        let pool = test_support::pool().await;
+        assert_eq!(get(&pool).await.unwrap().market_fees, MarketFees::default());
+
+        let fees = MarketFees { premium: false, setup_fee_pct: 3.0, ..MarketFees::default() };
+        let s = update(&pool, SettingsPatch { market_fees: Some(fees), ..Default::default() })
+            .await
+            .unwrap();
+        assert_eq!(s.market_fees, fees);
+
+        let bad = MarketFees { sales_tax_standard_pct: 80.0, ..fees };
+        assert!(
+            update(&pool, SettingsPatch { market_fees: Some(bad), ..Default::default() })
+                .await
+                .is_err()
+        );
+        assert_eq!(get(&pool).await.unwrap().market_fees, fees, "invalid patch changes nothing");
     }
 }

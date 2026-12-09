@@ -6,14 +6,29 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type {
   AppSettings,
+  Build,
+  BuildCost,
+  BuildInput,
+  CatalogItem,
   DashboardWidget,
   DataSource,
   Goal,
   GoalInput,
   GoalStatus,
+  ItemHistory,
+  ItemPrices,
+  ItemSearch,
+  MarketPrice,
+  NetWorthEntry,
+  NetWorthInput,
+  NewTrackInput,
   Profile,
   ProfileInput,
+  ProgressionTrack,
+  Region,
   SettingsPatch,
+  TrackInput,
+  EntryInput,
   WidgetLayoutEntry,
 } from "@/core/contracts";
 
@@ -23,6 +38,18 @@ export interface FakeState {
   settings: AppSettings;
   widgets: DashboardWidget[];
   dataSources: DataSource[];
+  catalog: CatalogItem[];
+  catalogImportedAt: string | null;
+  /** Prices returned by the next `refresh_prices` call, or an error payload to throw. */
+  remotePrices: MarketPrice[] | { code: string; message: string; retryAfterSecs?: number };
+  prices: Record<string, ItemPrices>;
+  history: Record<string, ItemHistory>;
+  netWorth: NetWorthEntry[];
+  builds: Build[];
+  /** Prices served by `refresh_build_cost`, per item id, or an error payload to throw. */
+  remoteBuildPrices:
+    Record<string, MarketPrice[]> | { code: string; message: string; retryAfterSecs?: number };
+  tracks: ProgressionTrack[];
   calls: { cmd: string; args: unknown }[];
 }
 
@@ -63,11 +90,21 @@ export function makeGoal(profileId: string, overrides: Partial<Goal> = {}): Goal
   };
 }
 
+export function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
+  return {
+    language: "fr-FR",
+    defaultRegion: "europe",
+    activeProfileId: null,
+    marketFees: { premium: true, salesTaxPremiumPct: 4, salesTaxStandardPct: 8, setupFeePct: 2.5 },
+    ...overrides,
+  };
+}
+
 export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState {
   const state: FakeState = {
     profiles: [],
     goals: [],
-    settings: { language: "fr-FR", defaultRegion: "europe", activeProfileId: null },
+    settings: makeSettings(),
     widgets: [
       { key: "profile", position: 0, enabled: true },
       { key: "goals", position: 1, enabled: true },
@@ -79,13 +116,22 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
         id: "albion_data_project",
         kind: "market_prices",
         homepageUrl: "https://www.albion-online-data.com/",
-        status: "not_configured",
+        status: "enabled",
         isOfficial: false,
         lastSuccessAt: null,
         lastError: null,
         lastSync: null,
       },
     ],
+    catalog: [],
+    catalogImportedAt: null,
+    remotePrices: [],
+    prices: {},
+    history: {},
+    netWorth: [],
+    builds: [],
+    remoteBuildPrices: {},
+    tracks: [],
     calls: [],
     ...initial,
   };
@@ -174,10 +220,389 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
           databasePath: "C:\\data\\basile.db",
           logDir: "C:\\logs",
         };
+      case "get_catalog_status":
+        return catalogStatus(state);
+      case "import_catalog":
+        // A real import brings slots: an empty or pre-slots catalogue becomes the sample one.
+        if (!state.catalog.some((i) => i.slot !== null)) state.catalog = sampleCatalog();
+        state.catalogImportedAt = NOW;
+        return catalogStatus(state);
+      case "search_items": {
+        const q = args.query as ItemSearch;
+        const words = q.text.toLowerCase().split(/\s+/).filter(Boolean);
+        const seen = new Set<string>();
+        return state.catalog.filter((i) => {
+          const text = `${i.nameFr ?? ""} ${i.nameEn ?? ""} ${i.itemId}`.toLowerCase();
+          const ok =
+            words.every((w) => text.includes(w)) &&
+            (q.tier == null || i.tier === q.tier) &&
+            (q.enchantment == null || i.enchantment === q.enchantment) &&
+            (q.slot == null || i.slot === q.slot) &&
+            !seen.has(i.baseId);
+          if (ok) seen.add(i.baseId);
+          return ok;
+        });
+      }
+      case "get_item": {
+        const item = state.catalog.find((i) => i.itemId === args.itemId);
+        if (!item) throw { code: "not_found", message: "item not found" };
+        return { item, variants: state.catalog.filter((i) => i.baseId === item.baseId) };
+      }
+      case "get_cached_prices": {
+        const key = `${String(args.region)}:${String(args.itemId)}`;
+        return (
+          state.prices[key] ?? {
+            itemId: args.itemId as string,
+            region: args.region as Region,
+            prices: [],
+          }
+        );
+      }
+      case "refresh_prices": {
+        if (!Array.isArray(state.remotePrices)) throw state.remotePrices;
+        const key = `${String(args.region)}:${String(args.itemId)}`;
+        const result: ItemPrices = {
+          itemId: args.itemId as string,
+          region: args.region as Region,
+          prices: state.remotePrices,
+        };
+        state.prices[key] = result;
+        return result;
+      }
+      case "get_cached_history":
+      case "refresh_history": {
+        const key = `${String(args.region)}:${String(args.itemId)}:${String(args.quality)}`;
+        const cached = state.history[key];
+        if (cached) return cached;
+        const empty: ItemHistory = {
+          itemId: args.itemId as string,
+          region: args.region as Region,
+          quality: args.quality as number,
+          timeScale: "24",
+          series: [],
+          retrievedAt: cmd === "refresh_history" ? NOW : null,
+        };
+        if (cmd === "refresh_history") state.history[key] = empty;
+        return empty;
+      }
+      case "list_net_worth":
+        return state.netWorth
+          .filter((e) => e.profileId === args.profileId)
+          .sort((a, b) => a.recordedOn.localeCompare(b.recordedOn));
+      case "create_net_worth": {
+        const entry: NetWorthEntry = {
+          id: id(),
+          profileId: args.profileId as string,
+          ...(args.input as NetWorthInput),
+          createdAt: NOW,
+          updatedAt: NOW,
+        };
+        state.netWorth.push(entry);
+        return entry;
+      }
+      case "update_net_worth": {
+        const i = state.netWorth.findIndex((e) => e.id === args.id);
+        if (i < 0) throw { code: "not_found", message: "entry not found" };
+        const updated = { ...state.netWorth[i]!, ...(args.input as NetWorthInput) };
+        state.netWorth[i] = updated;
+        return updated;
+      }
+      case "delete_net_worth":
+        state.netWorth = state.netWorth.filter((e) => e.id !== args.id);
+        return null;
+      case "list_builds":
+        return [...state.builds]
+          .map((b) => withItems(state, b))
+          .sort(
+            (a, b) =>
+              Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt),
+          );
+      case "get_build":
+        return withItems(state, findBuild(state, args.id));
+      case "create_build": {
+        const build = buildFrom(args.input as BuildInput, { id: id(), favorite: false });
+        state.builds.push(build);
+        return withItems(state, build);
+      }
+      case "update_build": {
+        const old = findBuild(state, args.id);
+        const updated = buildFrom(args.input as BuildInput, old, nextTime());
+        state.builds = state.builds.map((b) => (b.id === old.id ? updated : b));
+        return withItems(state, updated);
+      }
+      case "duplicate_build": {
+        const source = findBuild(state, args.id);
+        const copy = { ...source, id: id(), name: args.name as string, favorite: false };
+        state.builds.push(copy);
+        return withItems(state, copy);
+      }
+      case "set_build_favorite": {
+        const b = findBuild(state, args.id);
+        b.favorite = args.favorite as boolean;
+        return withItems(state, b);
+      }
+      case "delete_build":
+        findBuild(state, args.id);
+        state.builds = state.builds.filter((b) => b.id !== args.id);
+        return null;
+      case "get_build_cost":
+        return estimate(state, findBuild(state, args.id), args.region as Region);
+      case "refresh_build_cost": {
+        const build = findBuild(state, args.id);
+        const remote = state.remoteBuildPrices;
+        if ("code" in remote && typeof remote.code === "string") throw remote;
+        const byItem = remote as Record<string, MarketPrice[]>;
+        for (const s of build.slots) {
+          const found = byItem[s.itemId];
+          if (found) {
+            state.prices[`${String(args.region)}:${s.itemId}`] = {
+              itemId: s.itemId,
+              region: args.region as Region,
+              prices: found,
+            };
+          }
+        }
+        return estimate(state, build, args.region as Region);
+      }
+      case "list_progression":
+        return state.tracks.filter((t) => t.profileId === args.profileId);
+      case "create_progression_track": {
+        const input = args.input as NewTrackInput;
+        const trackId = id();
+        const track: ProgressionTrack = {
+          id: trackId,
+          profileId: args.profileId as string,
+          name: input.name.trim(),
+          kind: input.kind,
+          targetLevel: input.targetLevel,
+          notes: input.notes,
+          entries: input.initial ? [entryFrom(trackId, input.initial)] : [],
+          createdAt: NOW,
+          updatedAt: NOW,
+        };
+        state.tracks.push(track);
+        return track;
+      }
+      case "update_progression_track": {
+        const t = findTrack(state, args.id);
+        Object.assign(t, args.input as TrackInput);
+        return t;
+      }
+      case "delete_progression_track":
+        findTrack(state, args.id);
+        state.tracks = state.tracks.filter((t) => t.id !== args.id);
+        return null;
+      case "add_progression_entry": {
+        const t = findTrack(state, args.trackId);
+        t.entries = [...t.entries, entryFrom(t.id, args.input as EntryInput)].sort((a, b) =>
+          a.recordedOn.localeCompare(b.recordedOn),
+        );
+        return t;
+      }
+      case "delete_progression_entry": {
+        const t = state.tracks.find((x) => x.entries.some((e) => e.id === args.id));
+        if (!t) throw { code: "not_found", message: "entry not found" };
+        t.entries = t.entries.filter((e) => e.id !== args.id);
+        return t;
+      }
       default:
         throw { code: "unknown", message: `unmocked command ${cmd}` };
     }
   });
 
   return state;
+}
+
+let clock = 0;
+/** Strictly increasing timestamps, so "most recently updated" is deterministic. */
+function nextTime(): string {
+  clock += 1;
+  return new Date(Date.parse(NOW) + clock * 1000).toISOString();
+}
+
+function findBuild(state: FakeState, buildId: unknown): Build {
+  const b = state.builds.find((x) => x.id === buildId);
+  if (!b) throw { code: "not_found", message: "build not found" };
+  return b;
+}
+
+function findTrack(state: FakeState, trackId: unknown): ProgressionTrack {
+  const t = state.tracks.find((x) => x.id === trackId);
+  if (!t) throw { code: "not_found", message: "track not found" };
+  return t;
+}
+
+function entryFrom(trackId: string, input: EntryInput) {
+  return { id: id(), trackId, ...input, createdAt: NOW };
+}
+
+function buildFrom(
+  input: BuildInput,
+  base: Pick<Build, "id" | "favorite"> & Partial<Build>,
+  updatedAt = nextTime(),
+): Build {
+  return {
+    id: base.id,
+    favorite: base.favorite,
+    name: input.name.trim(),
+    content: input.content,
+    groupSize: input.groupSize,
+    notes: input.notes,
+    tags: input.tags,
+    slots: [...input.slots],
+    createdAt: base.createdAt ?? updatedAt,
+    updatedAt,
+  };
+}
+
+function withItems(state: FakeState, b: Build): Build {
+  return {
+    ...b,
+    slots: b.slots.map((s) => {
+      const base = { slot: s.slot, itemId: s.itemId, quality: s.quality };
+      const item = state.catalog.find((i) => i.itemId === s.itemId);
+      return item ? { ...base, item } : base;
+    }),
+  };
+}
+
+/** Same rule as the Rust estimate: cheapest sell order of equal or better quality, no BM. */
+function estimate(state: FakeState, build: Build, region: Region): BuildCost {
+  let retrievedAt: string | null = null;
+  const lines = build.slots.map((s) => {
+    const offers = state.prices[`${region}:${s.itemId}`]?.prices ?? [];
+    for (const p of offers)
+      if (!retrievedAt || p.retrievedAt > retrievedAt) retrievedAt = p.retrievedAt;
+    const best = offers
+      .filter(
+        (p) => p.location !== "black_market" && p.quality >= s.quality && p.sellPriceMin !== null,
+      )
+      .sort((a, b) => (a.sellPriceMin ?? 0) - (b.sellPriceMin ?? 0))[0];
+    return {
+      slot: s.slot,
+      itemId: s.itemId,
+      quality: s.quality,
+      unitPrice: best?.sellPriceMin ?? null,
+      location: best?.location ?? null,
+      offerQuality: best?.quality ?? null,
+      observedAt: best?.sellPriceMinAt ?? null,
+    };
+  });
+  const observed = lines
+    .map((l) => l.observedAt)
+    .filter((d): d is string => d !== null)
+    .sort();
+  return {
+    buildId: build.id,
+    region,
+    lines,
+    knownTotal: lines.reduce((sum, l) => sum + (l.unitPrice ?? 0), 0),
+    missing: lines.filter((l) => l.unitPrice === null).length,
+    oldestObservedAt: observed[0] ?? null,
+    retrievedAt,
+  };
+}
+
+function catalogStatus(state: FakeState) {
+  return {
+    itemCount: state.catalog.length,
+    equipmentCount: state.catalog.filter((i) => i.slot !== null).length,
+    importedAt: state.catalog.length > 0 ? state.catalogImportedAt : null,
+    sourceUrl: "https://raw.githubusercontent.com/ao-data/ao-bin-dumps/master/formatted/items.json",
+  };
+}
+
+export function sampleCatalog(): CatalogItem[] {
+  const bag = (enchantment: number): CatalogItem => ({
+    itemId: enchantment ? `T4_BAG@${enchantment}` : "T4_BAG",
+    baseId: "T4_BAG",
+    tier: 4,
+    enchantment,
+    nameEn: "Adept's Bag",
+    nameFr: "Sac de l'adepte",
+    slot: "bag",
+    twoHanded: false,
+    itemPower: 700 + enchantment * 100,
+  });
+  return [
+    bag(0),
+    bag(1),
+    {
+      itemId: "T8_2H_BOW@3",
+      baseId: "T8_2H_BOW",
+      tier: 8,
+      enchantment: 3,
+      nameEn: "Elder's Bow",
+      nameFr: "Arc du sage",
+      slot: "main_hand",
+      twoHanded: true,
+      itemPower: 1400,
+    },
+  ];
+}
+
+/** The sample catalogue plus enough equipment to compose builds. */
+export function equipmentCatalog(): CatalogItem[] {
+  const item = (
+    itemId: string,
+    slot: CatalogItem["slot"],
+    nameFr: string,
+    nameEn: string,
+    itemPower: number | null = 700,
+  ): CatalogItem => ({
+    itemId,
+    baseId: itemId,
+    tier: 4,
+    enchantment: 0,
+    nameEn,
+    nameFr,
+    slot,
+    twoHanded: false,
+    itemPower,
+  });
+  return [
+    ...sampleCatalog(),
+    item("T4_MAIN_SWORD", "main_hand", "Épée large de l'adepte", "Adept's Broadsword"),
+    item("T4_OFF_SHIELD", "off_hand", "Bouclier de l'adepte", "Adept's Shield"),
+    item("T4_HEAD_PLATE_SET1", "head", "Casque de soldat de l'adepte", "Adept's Soldier Helmet"),
+    item("T4_CAPE", "cape", "Cape de l'adepte", "Adept's Cape"),
+    item("T4_POTION_HEAL", "potion", "Potion de soin", "Healing Potion", null),
+  ];
+}
+
+export function makeBuild(overrides: Partial<Build> = {}): Build {
+  return {
+    id: id(),
+    name: "Épée bouclier",
+    content: "pve",
+    groupSize: "solo",
+    notes: null,
+    favorite: false,
+    tags: [],
+    slots: [
+      { slot: "main_hand", itemId: "T4_MAIN_SWORD", quality: 1 },
+      { slot: "off_hand", itemId: "T4_OFF_SHIELD", quality: 1 },
+    ],
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+export function makePrice(overrides: Partial<MarketPrice> = {}): MarketPrice {
+  return {
+    location: "caerleon",
+    quality: 1,
+    sellPriceMin: null,
+    sellPriceMinAt: null,
+    sellPriceMax: null,
+    sellPriceMaxAt: null,
+    buyPriceMin: null,
+    buyPriceMinAt: null,
+    buyPriceMax: null,
+    buyPriceMaxAt: null,
+    provider: "albion_data_project",
+    retrievedAt: new Date().toISOString(),
+    ...overrides,
+  };
 }

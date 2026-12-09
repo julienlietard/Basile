@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::profile::Region;
+use super::{market::MarketFees, profile::Region};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Language {
@@ -15,8 +15,9 @@ pub mod keys {
     pub const LANGUAGE: &str = "language";
     pub const DEFAULT_REGION: &str = "default_region";
     pub const ACTIVE_PROFILE_ID: &str = "active_profile_id";
+    pub const MARKET_FEES: &str = "market_fees";
 
-    pub const ALL: [&str; 3] = [LANGUAGE, DEFAULT_REGION, ACTIVE_PROFILE_ID];
+    pub const ALL: [&str; 4] = [LANGUAGE, DEFAULT_REGION, ACTIVE_PROFILE_ID, MARKET_FEES];
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -26,11 +27,19 @@ pub struct AppSettings {
     pub language: Option<Language>,
     pub default_region: Region,
     pub active_profile_id: Option<String>,
+    /// Absent from version 1 backups: defaults apply.
+    #[serde(default)]
+    pub market_fees: MarketFees,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
-        Self { language: None, default_region: Region::Europe, active_profile_id: None }
+        Self {
+            language: None,
+            default_region: Region::Europe,
+            active_profile_id: None,
+            market_fees: MarketFees::default(),
+        }
     }
 }
 
@@ -42,6 +51,8 @@ pub struct SettingsPatch {
     pub language: Option<Language>,
     #[serde(default)]
     pub default_region: Option<Region>,
+    #[serde(default)]
+    pub market_fees: Option<MarketFees>,
 }
 
 #[cfg(test)]

@@ -58,12 +58,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn market_source_is_listed_as_not_configured() {
+    async fn community_sources_are_enabled_and_never_official() {
         let pool = test_support::pool().await;
         let sources = data_sources(&pool).await.unwrap();
-        let aodp = sources.iter().find(|s| s.id == "albion_data_project").unwrap();
-        assert_eq!(aodp.status, DataSourceStatus::NotConfigured);
-        assert!(!aodp.is_official);
-        assert!(aodp.last_sync.is_none());
+        for id in ["albion_data_project", "ao_bin_dumps"] {
+            let source = sources.iter().find(|s| s.id == id).unwrap();
+            assert_eq!(source.status, DataSourceStatus::Enabled);
+            assert!(!source.is_official);
+            assert!(source.last_sync.is_none());
+        }
     }
 }

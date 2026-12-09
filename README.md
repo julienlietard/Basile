@@ -1,9 +1,12 @@
 # Basile — Albion Online Desktop Companion
 
 Basile is a Windows app that gathers the information and tools useful for your Albion Online
-adventure: character profiles, goals, a dashboard, and (in later phases) economy, builds, island,
-world and guides. It runs in its own window, works offline for everything local, and keeps your data
-on your computer. No account, no telemetry.
+adventure: character profiles, goals, a dashboard, market prices by city with history, a margin
+calculator, net worth tracking, builds with an estimated cost, manual progression tracking, and
+(in later phases) island, world and guides. It runs in its own window, works offline for everything local, and keeps your data
+on your computer. No account, no telemetry. Market prices come from the community-run
+Albion Online Data Project: they can be incomplete or several hours old, and Basile always shows
+when they were recorded.
 
 > Unofficial community project, not affiliated with Sandbox Interactive. Basile does not read game
 > memory, intercept traffic or automate anything in the game.

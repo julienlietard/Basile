@@ -16,6 +16,7 @@ pub mod progression_repo;
 pub mod recipe_repo;
 pub mod session_repo;
 pub mod settings_repo;
+pub mod world_repo;
 
 use std::{path::Path, time::Duration};
 

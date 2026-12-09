@@ -126,7 +126,7 @@ describe("navigation", () => {
     installFakeBackend();
     const user = userEvent.setup();
     renderApp("/");
-    await user.click(await screen.findByRole("link", { name: /Monde/ }));
+    await user.click(await screen.findByRole("link", { name: /Activités et guides/ }));
     expect(await screen.findByText("Prévu — phase 5")).toBeInTheDocument();
     expect(screen.getByText(/n'est pas encore disponible/)).toBeInTheDocument();
   });

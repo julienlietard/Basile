@@ -20,6 +20,7 @@ pub mod ports;
 pub mod profile_service;
 pub mod progression_service;
 pub mod settings_service;
+pub mod world_service;
 
 #[cfg(test)]
 pub(crate) mod test_support {

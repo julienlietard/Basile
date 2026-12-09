@@ -66,7 +66,7 @@ Decisions that deviate from the initial brief or need explaining:
 - File: `%APPDATA%\app.basile.desktop\basile.db` (WAL, foreign keys ON, busy timeout 5 s).
 - Migrations: `src-tauri/migrations/NNNN_name.sql`, applied at startup, additive only.
   0008 capture source status, 0009 sessions / guild banks / worn gear values, 0010 session
-  widget, 0011 recipes, 0012 islands, 0013 seen characters, 0014 meta builds.
+  widget, 0011 recipes, 0012 islands, 0013 seen characters, 0014 meta builds, 0015 world.
 - Tables (v1): `player_profiles`, `user_settings` (key → JSON value), `goals`,
   `dashboard_widgets`, `data_sources`, `sync_runs`.
 - Tables (v2, `0002_economy`): `catalog_items`, `market_prices`, `market_history` (cache, price
@@ -86,15 +86,19 @@ Decisions that deviate from the initial brief or need explaining:
 
 ## Backup
 
-Settings → Backup exports a versioned JSON (`format: "basile-backup", version: 3`) with settings
-(market fees included), profiles, goals, dashboard layout, net worth entries, builds and progression.
-Versions 1 and 2 are still accepted. Market cache and catalogue are not exported (they are re-downloadable). Import validates the envelope, cross-references and every
+Settings → Backup exports a versioned JSON (`format: "basile-backup", version: 5`) with settings
+(market fees included), profiles, goals, dashboard layout, net worth entries, builds, progression,
+islands with their harvests (v4) and favourite zones (v5). Versions 1 to 4 are still accepted.
+Basile also writes one automatic backup a day (`<data>/backups`, 14 kept). Market cache,
+catalogue, world reference, killboard statistics and guides are not exported (re-downloadable). Import validates the envelope, cross-references and every
 record with the same domain rules, then replaces everything in **one transaction** (all or nothing).
 
 ## Security
 
 - Capabilities (`src-tauri/capabilities/default.json`): `core:default`, `log:default`,
-  `dialog:allow-open`, `dialog:allow-save`. Nothing else.
+  `dialog:allow-open`, `dialog:allow-save`, `core:window:allow-set-theme`, and
+  `opener:allow-open-url` limited to `https://metabattle.com/*` and `https://albiononline.com/*`
+  (guide links open in the browser). Nothing else.
 - CSP restricts scripts/styles/fonts to the app itself; no remote content. Network calls happen
   in Rust only, to the hosts listed in `DATA_SOURCES.md`, with an identifying User-Agent.
 - Item icons: `img-src` allows the local `bnicon` scheme only. Its handler (`lib.rs`) validates the

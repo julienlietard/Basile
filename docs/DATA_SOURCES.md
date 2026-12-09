@@ -11,6 +11,7 @@
 | Albion Online gameinfo API (Sandbox Interactive) | character: guild, alliance, lifetime fame | Active (automatic for the active profile, every 30 min at most) | **Yes — official** |
 | Albion Online killboard (gameinfo `/events`, Sandbox Interactive) | meta PvP build statistics | Active (on user request, then hourly while Basile is open; can be turned off) | **Yes — official** |
 | MetaBattle Albion wiki (MediaWiki API) | community build guides (PvE and PvP) | Active (downloaded on user request) | **No — community** |
+| ao-data/ao-bin-dumps (GitHub): `cluster/world.json`, `worldsettings.json` | world zones, PvP rules, connections, map positions | Active (downloaded on user request) | **No — community extraction of game files** |
 | Albion client settings on this PC (read-only) | names of the characters played here | Active (read when a screen needs it) | Local game files |
 | Passive capture of the game's network traffic | silver, inventory, banks, loot, reputation | **In progress**: capture and decoding ready, game events not yet mapped (needs Npcap) | Local, unofficial |
 | Official publisher data (other) | — | — | No official public market/catalogue API is used |
@@ -212,6 +213,26 @@ Requirements and limits:
   - the cache can be emptied in Paramètres → Diagnostic.
 - **Terms**: game artwork © Sandbox Interactive, displayed for information as the publisher
   intends with this service; never redistributed with the installer.
+
+## World reference (ao-bin-dumps, game files) — verified 2026-12-09
+
+- **Files**: `cluster/world.json` (about 20 MB: every cluster with `@id`, `@displayname`, `@type`,
+  `@file`, `@worldmapposition`, `exits`) and `worldsettings.json` (zone type → PvP archetype:
+  GREEN, YELLOW, RED, BLACK, CITY-…).
+- **Kept**: the 414 zones drawn on the world map (tutorial island left out): name, PvP colour from
+  the archetype, region (`ROY`/`OUT` in the file name; Outlands cities by their black city type,
+  Caerleon being the only royal one), tier (`Tn` in the file name, none for cities), biome
+  (`SW`, `FR`, `HL`, `MN`, `ST`), map position, number of static dungeon entrances. Links: the
+  exits of type `Cluster` between two kept zones (all are listed on both sides), plus the portal
+  between each royal city and the Outlands town named "<city> Portal" (Basile's reading of the
+  game's names). 651 links on 2026-12-09.
+- **Not kept**: the `distribution` blocks (T1 resources even in T7 zones: not a reliable source of
+  what can be gathered), Roads of Avalon (they change all the time), dungeons themselves.
+- **Routes**: Dijkstra on the links, one point per zone crossed and +1000 for each avoided zone
+  (black, or red and black): a dangerous zone is crossed only when there is no other way, and the
+  screen says so.
+- The map is drawn by Basile from the positions (no game artwork). Favourite zones are user data
+  (local table, in backups from version 5).
 
 ## Meta builds: official killboard — verified 2026-12-09
 

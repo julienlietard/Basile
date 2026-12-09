@@ -43,6 +43,13 @@
   --color-scenery-near: var(--bn-scenery-near);
   --color-health: var(--bn-health);
   --color-energy: var(--bn-energy);
+  --color-zone-city: var(--bn-zone-city);
+  --color-zone-safe: var(--bn-zone-safe);
+  --color-zone-yellow: var(--bn-zone-yellow);
+  --color-zone-red: var(--bn-zone-red);
+  --color-zone-black: var(--bn-zone-black);
+  --color-zone-black-ring: var(--bn-zone-black-ring);
+  --color-zone-link: var(--bn-zone-link);
 
   --font-sans: var(--bn-font-sans);
   --font-display: var(--bn-font-display);

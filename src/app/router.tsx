@@ -13,6 +13,7 @@ import { PlannedModulePage } from "@/modules/planned/PlannedModulePage";
 import { ProfilesPage } from "@/modules/profile/ProfilesPage";
 import { ProgressionPage } from "@/modules/progression/ProgressionPage";
 import { MetaPage } from "@/modules/meta/MetaPage";
+import { WorldPage } from "@/modules/world/WorldPage";
 import { SessionsPage } from "@/modules/sessions/SessionsPage";
 import { CraftingPage } from "@/modules/crafting/CraftingPage";
 import { IslandPage } from "@/modules/island/IslandPage";
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
       { path: "crafting", element: <CraftingPage /> },
       { path: "crafting/:itemId", element: <CraftingPage /> },
       { path: "island", element: <IslandPage /> },
+      { path: "world", element: <WorldPage /> },
       { path: "settings", element: <SettingsPage /> },
       ...plannedModules.map((m) => ({
         path: m.key,

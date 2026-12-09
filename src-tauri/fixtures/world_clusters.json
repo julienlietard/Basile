@@ -1,0 +1,512 @@
+{
+ "world": {
+  "@version": "1",
+  "clusters": {
+   "cluster": [
+    {
+     "@id": "0342",
+     "@file": "0342_WRL_SW_AUTO_T7_UND_OUT_Q2.cluster.xml",
+     "@displayname": "Wetgrave Marsh",
+     "@enabled": "true",
+     "@type": "OPENPVP_BLACK_2",
+     "@worldmapposition": "175.49 130.86",
+     "exits": {
+      "exit": [
+       {
+        "@id": "00000000-0000-0000-0000-000000000001",
+        "@targetid": "5b1e3c4a-0000-0000-0000-000000000000@DNG-UND-01-MAIN-010",
+        "@targettype": "DungeonGroup"
+       },
+       {
+        "@id": "00000000-0000-0000-0000-000000000001",
+        "@targetid": "5b1e3c4a-0000-0000-0000-000000000000@3305",
+        "@targettype": "Cluster"
+       },
+       {
+        "@id": "00000000-0000-0000-0000-000000000001",
+        "@targetid": "5b1e3c4a-0000-0000-0000-000000000000@9999",
+        "@targettype": "Cluster"
+       }
+      ]
+     }
+    },
+    {
+     "@id": "3305",
+     "@file": "3305_WRL_HL_AUTO_T6_KPR_OUT_Q1.cluster.xml",
+     "@displayname": "Flatrock Cliffs",
+     "@enabled": "true",
+     "@type": "OPENPVP_BLACK_1",
+     "@worldmapposition": "150 120",
+     "exits": {
+      "exit": {
+       "@id": "00000000-0000-0000-0000-000000000001",
+       "@targetid": "5b1e3c4a-0000-0000-0000-000000000000@0342",
+       "@targettype": "Cluster"
+      }
+     }
+    },
+    {
+     "@id": "3004",
+     "@file": "3004_CTY_HL_AUTO_T1_NON.cluster.xml",
+     "@displayname": "Martlock",
+     "@enabled": "true",
+     "@type": "PLAYERCITY_SAFEAREA_01",
+     "@worldmapposition": "-58.59 -280.33",
+     "exits": {
+      "exit": {
+       "@id": "00000000-0000-0000-0000-000000000001",
+       "@targetid": "5b1e3c4a-0000-0000-0000-000000000000@2000",
+       "@targettype": "Cluster"
+      }
+     }
+    },
+    {
+     "@id": "2000",
+     "@file": "2000_WRL_HL_AUTO_T4_KPR_ROY.cluster.xml",
+     "@displayname": "Gutras Hill",
+     "@enabled": "true",
+     "@type": "OPENPVP_YELLOW",
+     "@worldmapposition": "-40 -260",
+     "exits": {
+      "exit": {
+       "@id": "00000000-0000-0000-0000-000000000001",
+       "@targetid": "5b1e3c4a-0000-0000-0000-000000000000@3004",
+       "@targettype": "Cluster"
+      }
+     }
+    },
+    {
+     "@id": "3301",
+     "@file": "3301_CTY_HL_AUTO_T1_NON.cluster.xml",
+     "@displayname": "Martlock Portal",
+     "@enabled": "true",
+     "@type": "PLAYERCITY_BLACK_PORTALCITY_NOFURNITURE",
+     "@worldmapposition": "-220.31 132.55"
+    },
+    {
+     "@id": "3003",
+     "@file": "3003_CTY_HL_AUTO_T7_NON.cluster.xml",
+     "@displayname": "Caerleon",
+     "@enabled": "true",
+     "@type": "PLAYERCITY_BLACK_ROYAL",
+     "@worldmapposition": "28.21 -288.95"
+    },
+    {
+     "@id": "TUT1",
+     "@file": "TUT1_TUT_SW_AUTO_T1_NON.cluster.xml",
+     "@displayname": "Tutorial Shore",
+     "@enabled": "true",
+     "@type": "TUTORIAL",
+     "@worldmapposition": "-300 -400"
+    },
+    {
+     "@id": "DNG1",
+     "@file": "DNG1_DNG_SW_AUTO_T5_NON.cluster.xml",
+     "@displayname": "Some Dungeon",
+     "@enabled": "true",
+     "@type": "DUNGEON_BLACK_1"
+    },
+    {
+     "@id": "F00",
+     "@file": "F00_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F00",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "0 0"
+    },
+    {
+     "@id": "F01",
+     "@file": "F01_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F01",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "1 -1"
+    },
+    {
+     "@id": "F02",
+     "@file": "F02_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F02",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "2 -2"
+    },
+    {
+     "@id": "F03",
+     "@file": "F03_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F03",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "3 -3"
+    },
+    {
+     "@id": "F04",
+     "@file": "F04_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F04",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "4 -4"
+    },
+    {
+     "@id": "F05",
+     "@file": "F05_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F05",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "5 -5"
+    },
+    {
+     "@id": "F06",
+     "@file": "F06_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F06",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "6 -6"
+    },
+    {
+     "@id": "F07",
+     "@file": "F07_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F07",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "7 -7"
+    },
+    {
+     "@id": "F08",
+     "@file": "F08_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F08",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "8 -8"
+    },
+    {
+     "@id": "F09",
+     "@file": "F09_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F09",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "9 -9"
+    },
+    {
+     "@id": "F10",
+     "@file": "F10_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F10",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "10 -10"
+    },
+    {
+     "@id": "F11",
+     "@file": "F11_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F11",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "11 -11"
+    },
+    {
+     "@id": "F12",
+     "@file": "F12_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F12",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "12 -12"
+    },
+    {
+     "@id": "F13",
+     "@file": "F13_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F13",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "13 -13"
+    },
+    {
+     "@id": "F14",
+     "@file": "F14_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F14",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "14 -14"
+    },
+    {
+     "@id": "F15",
+     "@file": "F15_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F15",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "15 -15"
+    },
+    {
+     "@id": "F16",
+     "@file": "F16_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F16",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "16 -16"
+    },
+    {
+     "@id": "F17",
+     "@file": "F17_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F17",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "17 -17"
+    },
+    {
+     "@id": "F18",
+     "@file": "F18_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F18",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "18 -18"
+    },
+    {
+     "@id": "F19",
+     "@file": "F19_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F19",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "19 -19"
+    },
+    {
+     "@id": "F20",
+     "@file": "F20_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F20",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "20 -20"
+    },
+    {
+     "@id": "F21",
+     "@file": "F21_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F21",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "21 -21"
+    },
+    {
+     "@id": "F22",
+     "@file": "F22_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F22",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "22 -22"
+    },
+    {
+     "@id": "F23",
+     "@file": "F23_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F23",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "23 -23"
+    },
+    {
+     "@id": "F24",
+     "@file": "F24_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F24",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "24 -24"
+    },
+    {
+     "@id": "F25",
+     "@file": "F25_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F25",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "25 -25"
+    },
+    {
+     "@id": "F26",
+     "@file": "F26_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F26",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "26 -26"
+    },
+    {
+     "@id": "F27",
+     "@file": "F27_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F27",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "27 -27"
+    },
+    {
+     "@id": "F28",
+     "@file": "F28_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F28",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "28 -28"
+    },
+    {
+     "@id": "F29",
+     "@file": "F29_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F29",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "29 -29"
+    },
+    {
+     "@id": "F30",
+     "@file": "F30_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F30",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "30 -30"
+    },
+    {
+     "@id": "F31",
+     "@file": "F31_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F31",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "31 -31"
+    },
+    {
+     "@id": "F32",
+     "@file": "F32_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F32",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "32 -32"
+    },
+    {
+     "@id": "F33",
+     "@file": "F33_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F33",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "33 -33"
+    },
+    {
+     "@id": "F34",
+     "@file": "F34_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F34",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "34 -34"
+    },
+    {
+     "@id": "F35",
+     "@file": "F35_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F35",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "35 -35"
+    },
+    {
+     "@id": "F36",
+     "@file": "F36_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F36",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "36 -36"
+    },
+    {
+     "@id": "F37",
+     "@file": "F37_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F37",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "37 -37"
+    },
+    {
+     "@id": "F38",
+     "@file": "F38_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F38",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "38 -38"
+    },
+    {
+     "@id": "F39",
+     "@file": "F39_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F39",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "39 -39"
+    },
+    {
+     "@id": "F40",
+     "@file": "F40_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F40",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "40 -40"
+    },
+    {
+     "@id": "F41",
+     "@file": "F41_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F41",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "41 -41"
+    },
+    {
+     "@id": "F42",
+     "@file": "F42_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F42",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "42 -42"
+    },
+    {
+     "@id": "F43",
+     "@file": "F43_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F43",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "43 -43"
+    },
+    {
+     "@id": "F44",
+     "@file": "F44_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F44",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "44 -44"
+    },
+    {
+     "@id": "F45",
+     "@file": "F45_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F45",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "45 -45"
+    },
+    {
+     "@id": "F46",
+     "@file": "F46_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F46",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "46 -46"
+    },
+    {
+     "@id": "F47",
+     "@file": "F47_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F47",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "47 -47"
+    },
+    {
+     "@id": "F48",
+     "@file": "F48_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F48",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "48 -48"
+    },
+    {
+     "@id": "F49",
+     "@file": "F49_WRL_FR_AUTO_T3_KPR_ROY.cluster.xml",
+     "@displayname": "Filler F49",
+     "@enabled": "true",
+     "@type": "SAFEAREA",
+     "@worldmapposition": "49 -49"
+    }
+   ]
+  }
+ }
+}

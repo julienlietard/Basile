@@ -45,6 +45,8 @@ export const queryKeys = {
   islandsAll: ["islands"] as const,
   autoBackups: ["autoBackups"] as const,
   metaAll: ["meta"] as const,
+  world: ["world"] as const,
+  route: (from: string, to: string, avoid: string) => ["world", "route", from, to, avoid] as const,
   metaPvp: (query: object) => ["meta", "pvp", query] as const,
   metaDetail: (query: object, key: string) => ["meta", "detail", query, key] as const,
   metaGuides: ["meta", "guides"] as const,

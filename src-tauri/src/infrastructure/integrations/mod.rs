@@ -8,3 +8,4 @@ pub mod http;
 pub mod killboard;
 pub mod metabattle;
 pub mod render;
+pub mod world_map;

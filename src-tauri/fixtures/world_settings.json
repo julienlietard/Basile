@@ -1,0 +1,44 @@
+{
+ "AO-WorldSettings": {
+  "clustertypes": {
+   "clustertype": [
+    {
+     "@name": "SAFEAREA",
+     "@archetype": "GREEN"
+    },
+    {
+     "@name": "OPENPVP_YELLOW",
+     "@archetype": "YELLOW"
+    },
+    {
+     "@name": "OPENPVP_BLACK_1",
+     "@archetype": "BLACK"
+    },
+    {
+     "@name": "OPENPVP_BLACK_2",
+     "@archetype": "BLACK"
+    },
+    {
+     "@name": "PLAYERCITY_SAFEAREA_01",
+     "@archetype": "CITY-GREEN-01"
+    },
+    {
+     "@name": "PLAYERCITY_BLACK_PORTALCITY_NOFURNITURE",
+     "@archetype": "CITY-BLACK-ROYAL"
+    },
+    {
+     "@name": "TUTORIAL",
+     "@archetype": "GREEN"
+    },
+    {
+     "@name": "DUNGEON_BLACK_1",
+     "@archetype": "DUNGEON_BLACK"
+    },
+    {
+     "@name": "PLAYERCITY_BLACK_ROYAL",
+     "@archetype": "CITY-BLACK-ROYAL"
+    }
+   ]
+  }
+ }
+}

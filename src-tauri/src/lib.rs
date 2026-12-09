@@ -24,7 +24,7 @@ use crate::{
         database,
         integrations::{
             aodp::AodpClient, catalog::CatalogDownloader, gameinfo::GameinfoClient,
-            metabattle::MetabattleClient, render::RenderClient,
+            metabattle::MetabattleClient, render::RenderClient, world_map::WorldMapDownloader,
         },
     },
     state::{AppPaths, AppState},
@@ -190,6 +190,7 @@ fn init_state(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error>> 
         render: RenderClient::new(&user_agent)?,
         gameinfo: GameinfoClient::new(&user_agent)?,
         metabattle: MetabattleClient::new(&user_agent)?,
+        world: WorldMapDownloader::new(&user_agent)?,
         capture: std::sync::Arc::new(CaptureRuntime::new()),
         icons: IconCache::new(icon_dir),
     })
@@ -337,6 +338,11 @@ pub fn run() {
             commands::meta::set_meta_auto_collect,
             commands::meta::get_meta_guides,
             commands::meta::refresh_meta_guides,
+            commands::world::get_world,
+            commands::world::import_world,
+            commands::world::plan_route,
+            commands::world::save_zone_favorite,
+            commands::world::delete_zone_favorite,
             commands::system::restore_auto_backup,
             commands::character::sync_character,
             commands::character::search_game_characters,

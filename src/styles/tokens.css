@@ -58,6 +58,16 @@
   --bn-health: #cf625b;
   --bn-energy: #5f95dc;
 
+  /* World map: zones as the game colours them (cities, blue, yellow, red, black zones).
+     Always shown with a legend and a written label, never colour alone. */
+  --bn-zone-city: #dcc196;
+  --bn-zone-safe: #5f95dc;
+  --bn-zone-yellow: #d9b54a;
+  --bn-zone-red: #d4625a;
+  --bn-zone-black: #121316;
+  --bn-zone-black-ring: #a7a9b0;
+  --bn-zone-link: rgb(243 242 239 / 0.16);
+
   /* Depth: a light top edge on panels; soft long shadows only for floating layers. */
   --bn-elevation-panel: inset 0 1px 0 rgb(255 255 255 / 0.035);
   --bn-elevation-float:
@@ -162,6 +172,14 @@
 
   --bn-health: #c3443d;
   --bn-energy: #2f6fc0;
+
+  --bn-zone-city: #8a6834;
+  --bn-zone-safe: #2f6fc0;
+  --bn-zone-yellow: #b08a12;
+  --bn-zone-red: #b5413a;
+  --bn-zone-black: #1d1e22;
+  --bn-zone-black-ring: #1d1e22;
+  --bn-zone-link: rgb(22 23 26 / 0.18);
 
   --bn-elevation-panel: 0 1px 2px rgb(16 17 22 / 0.04), 0 10px 30px -18px rgb(16 17 22 / 0.12);
   --bn-elevation-float: 0 1px 2px rgb(16 17 22 / 0.06), 0 24px 56px -16px rgb(16 17 22 / 0.22);

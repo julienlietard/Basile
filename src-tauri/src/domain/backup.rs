@@ -11,15 +11,16 @@ use super::{
     profile::Profile,
     progression::ProgressionTrack,
     settings::AppSettings,
+    world::ZoneFavorite,
 };
 use crate::error::{AppError, AppResult};
 
 pub const BACKUP_FORMAT: &str = "basile-backup";
 /// Version 2 adds net worth entries and market fees; version 3 adds builds and progression;
-/// version 4 adds islands and their harvests. Older files are still accepted (missing
-/// sections are empty).
-pub const BACKUP_VERSION: u32 = 4;
-pub const SUPPORTED_VERSIONS: [u32; 4] = [1, 2, 3, 4];
+/// version 4 adds islands and their harvests; version 5 adds favourite zones. Older files are
+/// still accepted (missing sections are empty).
+pub const BACKUP_VERSION: u32 = 5;
+pub const SUPPORTED_VERSIONS: [u32; 5] = [1, 2, 3, 4, 5];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,6 +43,8 @@ pub struct Backup {
     pub islands: Vec<Island>,
     #[serde(default)]
     pub island_harvests: Vec<Harvest>,
+    #[serde(default)]
+    pub world_favorites: Vec<ZoneFavorite>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -101,6 +104,11 @@ impl Backup {
         }
         if self.island_harvests.iter().any(|h| !island_ids.contains(h.island_id.as_str())) {
             return Err(AppError::InvalidBackup("harvest references unknown island".into()));
+        }
+        let favorite_zones: std::collections::HashSet<&str> =
+            self.world_favorites.iter().map(|f| f.zone_id.as_str()).collect();
+        if favorite_zones.len() != self.world_favorites.len() {
+            return Err(AppError::InvalidBackup("duplicate favourite zone".into()));
         }
         if let Some(active) = &self.settings.active_profile_id
             && !profile_ids.contains(active.as_str())

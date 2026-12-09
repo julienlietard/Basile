@@ -18,12 +18,13 @@ use crate::{
         progression::{EntryInput, ProgressionTrack, TrackInput},
         settings::keys,
         time::now_utc,
+        world::{FavoriteInput, ZoneFavorite},
     },
     error::{AppError, AppResult},
     infrastructure::database::{
         build_repo::{self, NewBuild},
         dashboard_repo, goal_repo, island_repo, net_worth_repo, profile_repo, progression_repo,
-        settings_repo,
+        settings_repo, world_repo,
     },
 };
 
@@ -51,6 +52,7 @@ pub async fn build(pool: &SqlitePool, app_version: &str) -> AppResult<Backup> {
         progression: progression_repo::list_all(&mut conn).await?,
         islands: island_repo::list_all(&mut conn).await?,
         island_harvests: island_repo::all_harvests(&mut conn).await?,
+        world_favorites: world_repo::favorites(&mut conn).await?,
     })
 }
 
@@ -102,8 +104,12 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
     let harvests =
         backup.island_harvests.iter().map(validated_harvest).collect::<AppResult<Vec<_>>>()?;
 
+    let favorites =
+        backup.world_favorites.iter().map(validated_favorite).collect::<AppResult<Vec<_>>>()?;
+
     let now = now_utc();
     let mut tx = pool.begin().await?;
+    world_repo::clear_favorites(&mut tx).await?;
     island_repo::delete_all(&mut tx).await?;
     build_repo::delete_all(&mut tx).await?;
     progression_repo::delete_all(&mut tx).await?;
@@ -147,6 +153,9 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
     for harvest in &harvests {
         island_repo::insert_harvest(&mut tx, harvest).await?;
     }
+    for favorite in &favorites {
+        world_repo::upsert_favorite(&mut tx, favorite).await?;
+    }
     if let Some(language) = backup.settings.language {
         settings_repo::set(&mut tx, keys::LANGUAGE, &language, &now).await?;
     }
@@ -176,6 +185,17 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
         progression_tracks: progression.len(),
         islands: islands.len(),
     })
+}
+
+/// Favourite zones are re-checked with the domain rules; the date must be a valid instant.
+fn validated_favorite(f: &ZoneFavorite) -> AppResult<ZoneFavorite> {
+    let valid = FavoriteInput { zone_id: f.zone_id.clone(), note: f.note.clone() }
+        .validated()
+        .map_err(|e| AppError::InvalidBackup(format!("favourite zone: {e}")))?;
+    if chrono::DateTime::parse_from_rfc3339(&f.created_at).is_err() {
+        return Err(AppError::InvalidBackup("favourite zone: invalid date".into()));
+    }
+    Ok(ZoneFavorite { zone_id: valid.zone_id, note: valid.note, created_at: f.created_at.clone() })
 }
 
 /// Islands are re-checked with the domain rules (plots keep their ids).
@@ -468,6 +488,12 @@ mod tests {
         )
         .await
         .unwrap();
+        crate::application::world_service::save_favorite(
+            &pool,
+            FavoriteInput { zone_id: "0342".into(), note: "T7 hide".into() },
+        )
+        .await
+        .unwrap();
         pool
     }
 
@@ -500,6 +526,8 @@ mod tests {
         assert!(restored.builds[0].favorite);
         assert_eq!(restored.progression, backup.progression);
         assert_eq!(restored.progression[0].entries.len(), 1);
+        assert_eq!(restored.world_favorites, backup.world_favorites);
+        assert_eq!(restored.world_favorites.len(), 1);
     }
 
     #[tokio::test]

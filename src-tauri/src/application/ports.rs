@@ -77,3 +77,10 @@ pub trait GuideSource {
     /// Every build guide, equipment by English item name.
     async fn guides(&self) -> AppResult<Vec<MetaGuide>>;
 }
+
+pub trait WorldSource {
+    fn source_id(&self) -> &'static str;
+
+    /// Every zone of the world map and how they connect.
+    async fn fetch(&self) -> AppResult<crate::domain::world::WorldData>;
+}

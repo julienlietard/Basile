@@ -32,6 +32,9 @@ import type {
   MetaGuide,
   MetaGuidesView,
   MetaPvpView,
+  Route,
+  WorldView,
+  ZoneFavorite,
   NetWorthEntry,
   NetWorthInput,
   NewTrackInput,
@@ -81,6 +84,11 @@ export interface FakeState {
   metaGuides: MetaGuidesView;
   /** Guides the next refresh downloads. */
   remoteGuides: MetaGuide[];
+  world: WorldView;
+  /** What the next import downloads (`null`: the download fails). */
+  remoteWorld: Omit<WorldView, "favorites" | "importedAt"> | null;
+  /** Routes by "from>to>avoid"; absent: not connected. */
+  routes: Record<string, Route>;
   /** What the official API returns for a character name, or an error payload to throw. */
   officialCharacters: Record<string, CharacterStats & { guildName?: string | null }>;
   officialError: { code: string; message: string } | null;
@@ -190,6 +198,9 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
     metaNewKills: 0,
     metaGuides: { guides: [], fetchedAt: null },
     remoteGuides: [],
+    world: { zones: [], links: [], favorites: [], importedAt: null },
+    remoteWorld: null,
+    routes: {},
     officialCharacters: {},
     officialError: null,
     snapshots: {},
@@ -311,6 +322,32 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
           return { newKills: state.metaNewKills, killCount: state.metaPvp.killCount };
         case "set_meta_auto_collect":
           state.metaPvp = { ...state.metaPvp, autoCollect: args.enabled as boolean };
+          return null;
+        case "get_world":
+          return state.world;
+        case "import_world":
+          if (!state.remoteWorld) throw { code: "network", message: "offline" };
+          state.world = { ...state.world, ...state.remoteWorld, importedAt: NOW };
+          return state.world;
+        case "plan_route":
+          return (
+            state.routes[`${String(args.from)}>${String(args.to)}>${String(args.avoid)}`] ?? null
+          );
+        case "save_zone_favorite": {
+          const input = args.input as { zoneId: string; note: string };
+          const old = state.world.favorites.find((f) => f.zoneId === input.zoneId);
+          const saved: ZoneFavorite = { ...input, createdAt: old?.createdAt ?? NOW };
+          state.world = {
+            ...state.world,
+            favorites: [...state.world.favorites.filter((f) => f.zoneId !== input.zoneId), saved],
+          };
+          return saved;
+        }
+        case "delete_zone_favorite":
+          state.world = {
+            ...state.world,
+            favorites: state.world.favorites.filter((f) => f.zoneId !== args.zoneId),
+          };
           return null;
         case "get_meta_guides":
           return state.metaGuides;

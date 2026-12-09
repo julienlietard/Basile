@@ -16,3 +16,4 @@ pub mod profiles;
 pub mod progression;
 pub mod settings;
 pub mod system;
+pub mod world;

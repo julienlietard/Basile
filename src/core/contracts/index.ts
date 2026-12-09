@@ -824,6 +824,70 @@ export interface MetaGuidesView {
   fetchedAt: string | null;
 }
 
+// ----- World -----
+
+export const ZONE_PVPS = ["city", "safe", "yellow", "red", "black"] as const;
+/** PvP rules of a zone as the game colours it (blue zones are "safe"). */
+export type ZonePvp = (typeof ZONE_PVPS)[number];
+export type ZoneRegion = "royal" | "outlands";
+export const ZONE_BIOMES = ["swamp", "forest", "highland", "mountain", "steppe"] as const;
+export type LinkKind = "road" | "portal";
+export const AVOID_OPTIONS = ["nothing", "black", "lethal"] as const;
+export type Avoid = (typeof AVOID_OPTIONS)[number];
+
+export interface MapZone {
+  zoneId: string;
+  name: string;
+  pvp: ZonePvp;
+  region: ZoneRegion;
+  tier: number | null;
+  biome: string | null;
+  /** Position on the game's world map (its own units; north is +y). */
+  x: number;
+  y: number;
+  dungeons: number;
+}
+
+export interface MapLink {
+  a: string;
+  b: string;
+  kind: LinkKind;
+}
+
+export interface ZoneFavorite {
+  zoneId: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface FavoriteInput {
+  zoneId: string;
+  note: string;
+}
+
+export interface WorldView {
+  zones: MapZone[];
+  links: MapLink[];
+  favorites: ZoneFavorite[];
+  importedAt: string | null;
+}
+
+export interface RouteStep {
+  zoneId: string;
+  name: string;
+  pvp: ZonePvp;
+  tier: number | null;
+  /** How the zone is reached from the previous one; `null` for the start. */
+  via: LinkKind | null;
+}
+
+export interface Route {
+  steps: RouteStep[];
+  jumps: number;
+  redZones: number;
+  blackZones: number;
+}
+
 export type AppErrorCode =
   | "validation"
   | "not_found"
@@ -864,6 +928,11 @@ export interface Commands {
   list_islands: { args: { profileId: string }; result: IslandView[] };
   list_auto_backups: { args: Record<string, never>; result: AutoBackup[] };
   get_meta_pvp: { args: { query: MetaQuery }; result: MetaPvpView };
+  get_world: { args: Record<string, never>; result: WorldView };
+  import_world: { args: Record<string, never>; result: WorldView };
+  plan_route: { args: { from: string; to: string; avoid: Avoid }; result: Route | null };
+  save_zone_favorite: { args: { input: FavoriteInput }; result: ZoneFavorite };
+  delete_zone_favorite: { args: { zoneId: string }; result: null };
   get_meta_build_detail: { args: { query: MetaQuery; key: string }; result: MetaBuildDetail };
   collect_meta_pvp: { args: { region: Region }; result: CollectReport };
   set_meta_auto_collect: { args: { enabled: boolean }; result: null };

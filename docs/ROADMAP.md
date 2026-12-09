@@ -97,7 +97,12 @@ observation (see `DATA_SOURCES.md`, Compliance).
   sessions, meta statistics) to judge a build for a given activity.
 
 ## Phase 5 — World & activities
-Cities/zones reference, map only with a suitable authorised source, guides, favourites, planning.
+- [x] 5a World (2026-12-09): world reference from the game files (414 zones, PvP colour, tier,
+      biome, region, dungeon entrances, 651 links with the city portals); schematic map drawn by
+      Basile (Royal Continent, Outlands, all); zone search and detail with neighbours; route
+      planner avoiding black or red and black zones; favourite zones with a note (backups v5).
+- [ ] 5b Activities and guides: local guides per activity, editable, with a verification date.
+- [ ] Later: Roads of Avalon (no static source), resources per zone (no reliable source yet).
 
 ## Phase 6 — Polish
 UX, performance, backup/restore polish, installer tests on clean machines, user documentation,

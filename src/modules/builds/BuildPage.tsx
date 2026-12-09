@@ -17,6 +17,7 @@ import { formatAge } from "@/modules/market/freshness";
 import { useAutoRefresh } from "@/modules/market/useAutoRefresh";
 import { ItemIcon } from "@/modules/market/ItemIcon";
 import { itemName } from "@/modules/market/items";
+import { LinkedGuides } from "@/modules/activities/LinkedGuides";
 import { useBuild, useBuildCost, useRefreshBuildCost } from "./api";
 import { BuildMenu, FavoriteButton } from "./BuildActions";
 import { Loadout, SlotTile } from "./Loadout";
@@ -239,7 +240,15 @@ function BuildView({ build }: { build: Build }) {
             </p>
           </Panel>
         </div>
-        <CostPanel build={build} />
+        <div className="flex flex-col gap-6">
+          <CostPanel build={build} />
+          <Panel className="px-5 py-4">
+            <LinkedGuides
+              guides={(g) => g.buildIds.includes(build.id)}
+              start={{ buildIds: [build.id] }}
+            />
+          </Panel>
+        </div>
       </div>
     </>
   );

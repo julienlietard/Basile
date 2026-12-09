@@ -12,6 +12,7 @@ use crate::{
         build::{Build, BuildInput, BuildSlotInput},
         dashboard::{WidgetLayoutEntry, complete_layout, validate_layout},
         goal::{Goal, GoalInput},
+        guide::{Guide, GuideInput},
         island::{Harvest, HarvestInput, Island, IslandInput, PlotInput},
         net_worth::{NetWorthEntry, NetWorthInput},
         profile::{Profile, ProfileInput},
@@ -23,8 +24,8 @@ use crate::{
     error::{AppError, AppResult},
     infrastructure::database::{
         build_repo::{self, NewBuild},
-        dashboard_repo, goal_repo, island_repo, net_worth_repo, profile_repo, progression_repo,
-        settings_repo, world_repo,
+        dashboard_repo, goal_repo, guide_repo, island_repo, net_worth_repo, profile_repo,
+        progression_repo, settings_repo, world_repo,
     },
 };
 
@@ -53,6 +54,7 @@ pub async fn build(pool: &SqlitePool, app_version: &str) -> AppResult<Backup> {
         islands: island_repo::list_all(&mut conn).await?,
         island_harvests: island_repo::all_harvests(&mut conn).await?,
         world_favorites: world_repo::favorites(&mut conn).await?,
+        guides: guide_repo::list(&mut conn).await?,
     })
 }
 
@@ -106,10 +108,12 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
 
     let favorites =
         backup.world_favorites.iter().map(validated_favorite).collect::<AppResult<Vec<_>>>()?;
+    let guides = backup.guides.iter().map(validated_guide).collect::<AppResult<Vec<_>>>()?;
 
     let now = now_utc();
     let mut tx = pool.begin().await?;
     world_repo::clear_favorites(&mut tx).await?;
+    guide_repo::delete_all(&mut tx).await?;
     island_repo::delete_all(&mut tx).await?;
     build_repo::delete_all(&mut tx).await?;
     progression_repo::delete_all(&mut tx).await?;
@@ -156,6 +160,10 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
     for favorite in &favorites {
         world_repo::upsert_favorite(&mut tx, favorite).await?;
     }
+    // Links to builds are kept as they are: the builds come from the same file.
+    for guide in &guides {
+        guide_repo::save(&mut tx, guide).await?;
+    }
     if let Some(language) = backup.settings.language {
         settings_repo::set(&mut tx, keys::LANGUAGE, &language, &now).await?;
     }
@@ -184,6 +192,7 @@ pub async fn restore(pool: &SqlitePool, backup: Backup) -> AppResult<BackupSumma
         builds: builds.len(),
         progression_tracks: progression.len(),
         islands: islands.len(),
+        guides: guides.len(),
     })
 }
 
@@ -196,6 +205,44 @@ fn validated_favorite(f: &ZoneFavorite) -> AppResult<ZoneFavorite> {
         return Err(AppError::InvalidBackup("favourite zone: invalid date".into()));
     }
     Ok(ZoneFavorite { zone_id: valid.zone_id, note: valid.note, created_at: f.created_at.clone() })
+}
+
+/// Guides are re-checked with the domain rules; dates must be valid instants.
+fn validated_guide(g: &Guide) -> AppResult<Guide> {
+    let invalid = |e: AppError| AppError::InvalidBackup(format!("guide {}: {e}", g.id));
+    let valid = GuideInput {
+        title: g.title.clone(),
+        activity: g.activity,
+        summary: g.summary.clone(),
+        body: g.body.clone(),
+        checklist: g.checklist.clone(),
+        tags: g.tags.clone(),
+        build_ids: g.build_ids.clone(),
+        zone_ids: g.zone_ids.clone(),
+        source: g.source.clone(),
+        verified_on: g.verified_on.clone(),
+    }
+    .validated(chrono::Utc::now().date_naive())
+    .map_err(invalid)?;
+    if g.id.trim().is_empty()
+        || chrono::DateTime::parse_from_rfc3339(&g.created_at).is_err()
+        || chrono::DateTime::parse_from_rfc3339(&g.updated_at).is_err()
+    {
+        return Err(AppError::InvalidBackup(format!("guide {}: invalid id or date", g.id)));
+    }
+    Ok(Guide {
+        title: valid.title,
+        activity: valid.activity,
+        summary: valid.summary,
+        body: valid.body,
+        checklist: valid.checklist,
+        tags: valid.tags,
+        build_ids: valid.build_ids,
+        zone_ids: valid.zone_ids,
+        source: valid.source,
+        verified_on: valid.verified_on,
+        ..g.clone()
+    })
 }
 
 /// Islands are re-checked with the domain rules (plots keep their ids).
@@ -494,6 +541,24 @@ mod tests {
         )
         .await
         .unwrap();
+        let guide = crate::application::guide_service::create(
+            &pool,
+            GuideInput {
+                title: "Donjons solo".into(),
+                activity: crate::domain::guide::Activity::SoloDungeon,
+                summary: None,
+                body: Some("# Préparation".into()),
+                checklist: vec!["Réparer".into()],
+                tags: vec![],
+                build_ids: vec![b.id.clone()],
+                zone_ids: vec!["0342".into()],
+                source: None,
+                verified_on: Some("2026-12-01".into()),
+            },
+        )
+        .await
+        .unwrap();
+        crate::application::guide_service::set_favorite(&pool, &guide.id, true).await.unwrap();
         pool
     }
 
@@ -513,7 +578,8 @@ mod tests {
                 net_worth_entries: 1,
                 builds: 1,
                 progression_tracks: 1,
-                islands: 1
+                islands: 1,
+                guides: 1
             }
         );
 
@@ -528,6 +594,9 @@ mod tests {
         assert_eq!(restored.progression[0].entries.len(), 1);
         assert_eq!(restored.world_favorites, backup.world_favorites);
         assert_eq!(restored.world_favorites.len(), 1);
+        assert_eq!(restored.guides, backup.guides);
+        assert!(restored.guides[0].favorite);
+        assert_eq!(restored.guides[0].build_ids, vec![restored.builds[0].id.clone()]);
     }
 
     #[tokio::test]

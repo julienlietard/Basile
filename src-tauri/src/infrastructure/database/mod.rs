@@ -7,6 +7,7 @@ pub mod dashboard_repo;
 pub mod data_source_repo;
 pub mod game_repo;
 pub mod goal_repo;
+pub mod guide_repo;
 pub mod island_repo;
 pub mod market_repo;
 pub mod meta_repo;

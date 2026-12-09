@@ -11,6 +11,7 @@ pub mod crafting_service;
 pub mod dashboard_service;
 pub mod game_capture_service;
 pub mod goal_service;
+pub mod guide_service;
 pub mod icon_service;
 pub mod island_service;
 pub mod market_service;

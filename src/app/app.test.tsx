@@ -122,12 +122,14 @@ describe("settings", () => {
 });
 
 describe("navigation", () => {
-  it("shows planned modules honestly, without data", async () => {
+  it("reaches the activity guides from the sidebar", async () => {
     installFakeBackend();
     const user = userEvent.setup();
     renderApp("/");
     await user.click(await screen.findByRole("link", { name: /Activités et guides/ }));
-    expect(await screen.findByText("Prévu — phase 5")).toBeInTheDocument();
-    expect(screen.getByText(/n'est pas encore disponible/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Activités et guides" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Prévu/)).not.toBeInTheDocument();
   });
 });

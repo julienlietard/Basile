@@ -6,6 +6,7 @@ use super::{
     build::Build,
     dashboard::DashboardWidget,
     goal::Goal,
+    guide::Guide,
     island::{Harvest, Island},
     net_worth::NetWorthEntry,
     profile::Profile,
@@ -17,10 +18,10 @@ use crate::error::{AppError, AppResult};
 
 pub const BACKUP_FORMAT: &str = "basile-backup";
 /// Version 2 adds net worth entries and market fees; version 3 adds builds and progression;
-/// version 4 adds islands and their harvests; version 5 adds favourite zones. Older files are
-/// still accepted (missing sections are empty).
-pub const BACKUP_VERSION: u32 = 5;
-pub const SUPPORTED_VERSIONS: [u32; 5] = [1, 2, 3, 4, 5];
+/// version 4 adds islands and their harvests; version 5 adds favourite zones; version 6 adds
+/// activity guides. Older files are still accepted (missing sections are empty).
+pub const BACKUP_VERSION: u32 = 6;
+pub const SUPPORTED_VERSIONS: [u32; 6] = [1, 2, 3, 4, 5, 6];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +46,8 @@ pub struct Backup {
     pub island_harvests: Vec<Harvest>,
     #[serde(default)]
     pub world_favorites: Vec<ZoneFavorite>,
+    #[serde(default)]
+    pub guides: Vec<Guide>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -57,6 +60,8 @@ pub struct BackupSummary {
     pub progression_tracks: usize,
     #[serde(default)]
     pub islands: usize,
+    #[serde(default)]
+    pub guides: usize,
 }
 
 impl Backup {
@@ -110,6 +115,11 @@ impl Backup {
         if favorite_zones.len() != self.world_favorites.len() {
             return Err(AppError::InvalidBackup("duplicate favourite zone".into()));
         }
+        let guide_ids: std::collections::HashSet<&str> =
+            self.guides.iter().map(|g| g.id.as_str()).collect();
+        if guide_ids.len() != self.guides.len() {
+            return Err(AppError::InvalidBackup("duplicate guide id".into()));
+        }
         if let Some(active) = &self.settings.active_profile_id
             && !profile_ids.contains(active.as_str())
         {
@@ -126,6 +136,7 @@ impl Backup {
             builds: self.builds.len(),
             progression_tracks: self.progression.len(),
             islands: self.islands.len(),
+            guides: self.guides.len(),
         }
     }
 }

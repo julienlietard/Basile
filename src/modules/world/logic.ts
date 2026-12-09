@@ -67,3 +67,9 @@ export function neighbours(
 export function routePairs(ids: string[]): [string, string][] {
   return ids.slice(1).map((id, i) => [ids[i] as string, id]);
 }
+
+/** Zone to open on arrival, passed in the navigation state (`{ zoneId }`). */
+export function zoneFromState(state: unknown): string | null {
+  if (typeof state !== "object" || state === null || !("zoneId" in state)) return null;
+  return typeof state.zoneId === "string" ? state.zoneId : null;
+}

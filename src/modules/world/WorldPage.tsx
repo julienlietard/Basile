@@ -1,9 +1,9 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { ArrowLeftRight, Download, Map as MapIcon, RefreshCw, Search, Star, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 import {
   AVOID_OPTIONS,
-  ZONE_BIOMES,
   ZONE_PVPS,
   type Avoid,
   type MapZone,
@@ -22,7 +22,18 @@ import { useErrorMessage } from "@/components/feedback/useErrorMessage";
 import { toast } from "@/core/stores/toast";
 import { cn } from "@/core/utils/cn";
 import { useDeleteFavorite, useImportWorld, useRoute, useSaveFavorite, useWorld } from "./api";
-import { neighbours, project, routePairs, searchZones, viewBoxFor, type MapScope } from "./logic";
+import { LinkedGuides } from "@/modules/activities/LinkedGuides";
+import {
+  neighbours,
+  project,
+  routePairs,
+  searchZones,
+  viewBoxFor,
+  zoneFromState,
+  type MapScope,
+} from "./logic";
+import { ZoneDot } from "./ZoneDot";
+import { useZoneFacts } from "./useZoneFacts";
 
 /** Fill of a zone dot: the game's colours, through the theme tokens. */
 const ZONE_FILL: Record<ZonePvp, string> = {
@@ -32,40 +43,6 @@ const ZONE_FILL: Record<ZonePvp, string> = {
   red: "fill-zone-red",
   black: "fill-zone-black",
 };
-
-const ZONE_BG: Record<ZonePvp, string> = {
-  city: "bg-zone-city",
-  safe: "bg-zone-safe",
-  yellow: "bg-zone-yellow",
-  red: "bg-zone-red",
-  black: "bg-zone-black ring-1 ring-zone-black-ring",
-};
-
-function isBiome(key: string | null): key is (typeof ZONE_BIOMES)[number] {
-  return key !== null && (ZONE_BIOMES as readonly string[]).includes(key);
-}
-
-function ZoneDot({ pvp, className }: { pvp: ZonePvp; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn("inline-block size-2.5 shrink-0 rounded-full", ZONE_BG[pvp], className)}
-    />
-  );
-}
-
-/** "Zone rouge, T6, Forêt": what a zone is, in words. */
-function useZoneFacts() {
-  const { t } = useTranslation();
-  return (z: Pick<MapZone, "pvp" | "tier" | "biome">) =>
-    [
-      t(`world.pvp.${z.pvp}`),
-      z.tier !== null ? t("world.tier", { tier: z.tier }) : null,
-      isBiome(z.biome) ? t(`world.biomes.${z.biome}`) : null,
-    ]
-      .filter(Boolean)
-      .join(", ");
-}
 
 export function WorldPage() {
   const { t, i18n } = useTranslation();
@@ -132,8 +109,11 @@ export function WorldPage() {
 }
 
 function WorldExplorer({ view }: { view: WorldView }) {
-  const [scope, setScope] = useState<MapScope>("royal");
-  const [selected, setSelected] = useState<string | null>(null);
+  // Opened on a zone from elsewhere (a guide): that zone is selected, on its map.
+  const { state } = useLocation();
+  const [arrival] = useState(() => view.zones.find((z) => z.zoneId === zoneFromState(state)));
+  const [scope, setScope] = useState<MapScope>(arrival?.region ?? "royal");
+  const [selected, setSelected] = useState<string | null>(arrival?.zoneId ?? null);
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
   const [avoid, setAvoid] = useState<Avoid>("lethal");
@@ -495,6 +475,11 @@ function ZoneCard({
           </div>
         </form>
       )}
+      <LinkedGuides
+        className="mt-3"
+        guides={(g) => g.zoneIds.includes(zone.zoneId)}
+        start={{ zoneIds: [zone.zoneId] }}
+      />
       {near.length > 0 && (
         <div className="mt-3">
           <h3 className="mb-1.5 text-[12.5px] font-medium text-fg-secondary">

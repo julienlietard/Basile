@@ -170,6 +170,7 @@ export interface BackupSummary {
   builds: number;
   progressionTracks: number;
   islands: number;
+  guides: number;
 }
 
 // ── Catalogue (community source: ao-data/ao-bin-dumps) ──────────────────────
@@ -888,6 +889,63 @@ export interface Route {
   blackZones: number;
 }
 
+// ----- Activity guides (written by the player) -----
+
+export const ACTIVITIES = [
+  "solo_dungeon",
+  "group_dungeon",
+  "avalonian_dungeon",
+  "open_world",
+  "roads",
+  "mists",
+  "corrupted",
+  "hellgate",
+  "depths",
+  "faction",
+  "ganking",
+  "zvz",
+  "arena",
+  "gathering",
+  "fishing",
+  "crafting",
+  "trading",
+  "island",
+  "other",
+] as const;
+export type Activity = (typeof ACTIVITIES)[number];
+
+export interface ActivityGuide {
+  id: string;
+  title: string;
+  activity: Activity;
+  summary: string | null;
+  /** Free text: `#` headings, `-` bullets, `1.` numbered steps. */
+  body: string | null;
+  checklist: string[];
+  tags: string[];
+  buildIds: string[];
+  zoneIds: string[];
+  source: string | null;
+  /** `YYYY-MM-DD` the player last checked the guide in game. */
+  verifiedOn: string | null;
+  favorite: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GuideInput {
+  title: string;
+  activity: Activity;
+  summary: string | null;
+  body: string | null;
+  checklist: string[];
+  tags: string[];
+  buildIds: string[];
+  zoneIds: string[];
+  source: string | null;
+  verifiedOn: string | null;
+}
+
 export type AppErrorCode =
   | "validation"
   | "not_found"
@@ -933,6 +991,13 @@ export interface Commands {
   plan_route: { args: { from: string; to: string; avoid: Avoid }; result: Route | null };
   save_zone_favorite: { args: { input: FavoriteInput }; result: ZoneFavorite };
   delete_zone_favorite: { args: { zoneId: string }; result: null };
+  list_guides: { args: Record<string, never>; result: ActivityGuide[] };
+  get_guide: { args: { id: string }; result: ActivityGuide };
+  create_guide: { args: { input: GuideInput }; result: ActivityGuide };
+  update_guide: { args: { id: string; input: GuideInput }; result: ActivityGuide };
+  set_guide_favorite: { args: { id: string; favorite: boolean }; result: ActivityGuide };
+  set_guide_verified: { args: { id: string; verifiedOn: string | null }; result: ActivityGuide };
+  delete_guide: { args: { id: string }; result: null };
   get_meta_build_detail: { args: { query: MetaQuery; key: string }; result: MetaBuildDetail };
   collect_meta_pvp: { args: { region: Region }; result: CollectReport };
   set_meta_auto_collect: { args: { enabled: boolean }; result: null };

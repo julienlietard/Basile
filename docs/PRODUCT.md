@@ -21,11 +21,11 @@ elegant and reliable desktop app.
 | Settings (language, default region, active profile, backup export/import, diagnostics) | ✅ Increment 1 |
 | Economy & market (prices by city, history, margin calculator, net worth) | ✅ Increment 2 |
 | Builds (library, editor, cost estimate, comparison), progression | ✅ Increment 3 |
-| Island & crafting | Phase 4 |
-| World & activities/guides | Phase 5 |
+| Island & crafting (islands, harvests, crafting and refining simulator) | ✅ Phase 4 |
+| World (map, routes, favourite zones) and activity guides | ✅ Phase 5 |
 
-Planned modules are visible in the sidebar with a "Planned" badge and a page describing what is
-coming. They display **no data** until they are real.
+Activity guides are written by the player: Basile ships no guide text (advice changes with every
+patch). Each guide carries the date it was last checked in game and is flagged after 90 days.
 
 ## Data honesty rules
 

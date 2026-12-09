@@ -9,17 +9,18 @@ import { GoalsPage } from "@/modules/goals/GoalsPage";
 import { ItemPage } from "@/modules/market/ItemPage";
 import { MarketPage } from "@/modules/market/MarketPage";
 import { NetWorthPage } from "@/modules/networth/NetWorthPage";
-import { PlannedModulePage } from "@/modules/planned/PlannedModulePage";
 import { ProfilesPage } from "@/modules/profile/ProfilesPage";
 import { ProgressionPage } from "@/modules/progression/ProgressionPage";
 import { MetaPage } from "@/modules/meta/MetaPage";
 import { WorldPage } from "@/modules/world/WorldPage";
+import { GuidesPage } from "@/modules/activities/GuidesPage";
+import { GuidePage } from "@/modules/activities/GuidePage";
+import { GuideCreatePage, GuideEditPage } from "@/modules/activities/GuideEditorPage";
 import { SessionsPage } from "@/modules/sessions/SessionsPage";
 import { CraftingPage } from "@/modules/crafting/CraftingPage";
 import { IslandPage } from "@/modules/island/IslandPage";
 import { SettingsPage } from "@/modules/settings/SettingsPage";
 import { AppShell } from "./layouts/AppShell";
-import { plannedModules } from "./navigation";
 
 export const routes: RouteObject[] = [
   {
@@ -45,11 +46,11 @@ export const routes: RouteObject[] = [
       { path: "crafting/:itemId", element: <CraftingPage /> },
       { path: "island", element: <IslandPage /> },
       { path: "world", element: <WorldPage /> },
+      { path: "activities", element: <GuidesPage /> },
+      { path: "activities/new", element: <GuideCreatePage /> },
+      { path: "activities/:guideId", element: <GuidePage /> },
+      { path: "activities/:guideId/edit", element: <GuideEditPage /> },
       { path: "settings", element: <SettingsPage /> },
-      ...plannedModules.map((m) => ({
-        path: m.key,
-        element: <PlannedModulePage moduleKey={m.key} />,
-      })),
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

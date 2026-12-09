@@ -66,7 +66,8 @@ Decisions that deviate from the initial brief or need explaining:
 - File: `%APPDATA%\app.basile.desktop\basile.db` (WAL, foreign keys ON, busy timeout 5 s).
 - Migrations: `src-tauri/migrations/NNNN_name.sql`, applied at startup, additive only.
   0008 capture source status, 0009 sessions / guild banks / worn gear values, 0010 session
-  widget, 0011 recipes, 0012 islands, 0013 seen characters, 0014 meta builds, 0015 world.
+  widget, 0011 recipes, 0012 islands, 0013 seen characters, 0014 meta builds, 0015 world,
+  0016 activity guides.
 - Tables (v1): `player_profiles`, `user_settings` (key → JSON value), `goals`,
   `dashboard_widgets`, `data_sources`, `sync_runs`.
 - Tables (v2, `0002_economy`): `catalog_items`, `market_prices`, `market_history` (cache, price
@@ -86,11 +87,12 @@ Decisions that deviate from the initial brief or need explaining:
 
 ## Backup
 
-Settings → Backup exports a versioned JSON (`format: "basile-backup", version: 5`) with settings
+Settings → Backup exports a versioned JSON (`format: "basile-backup", version: 6`) with settings
 (market fees included), profiles, goals, dashboard layout, net worth entries, builds, progression,
-islands with their harvests (v4) and favourite zones (v5). Versions 1 to 4 are still accepted.
+islands with their harvests (v4), favourite zones (v5) and activity guides (v6). Versions 1 to 5
+are still accepted.
 Basile also writes one automatic backup a day (`<data>/backups`, 14 kept). Market cache,
-catalogue, world reference, killboard statistics and guides are not exported (re-downloadable). Import validates the envelope, cross-references and every
+catalogue, world reference, killboard statistics and MetaBattle guides are not exported (re-downloadable). Import validates the envelope, cross-references and every
 record with the same domain rules, then replaces everything in **one transaction** (all or nothing).
 
 ## Security

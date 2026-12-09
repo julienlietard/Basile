@@ -8,6 +8,7 @@ pub mod dashboard;
 pub mod data_source;
 pub mod game;
 pub mod goal;
+pub mod guide;
 pub mod island;
 pub mod item;
 pub mod market;

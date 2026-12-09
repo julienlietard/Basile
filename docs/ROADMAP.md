@@ -101,7 +101,11 @@ observation (see `DATA_SOURCES.md`, Compliance).
       biome, region, dungeon entrances, 651 links with the city portals); schematic map drawn by
       Basile (Royal Continent, Outlands, all); zone search and detail with neighbours; route
       planner avoiding black or red and black zones; favourite zones with a note (backups v5).
-- [ ] 5b Activities and guides: local guides per activity, editable, with a verification date.
+- [x] 5b Activity guides (2026-12-09): the player's own guides for 19 activities (PvE, PvP,
+      economy), text with headings, bullets and numbered steps, a "before you go" checklist ticked
+      on screen, tags, source, linked builds and zones (shown on the build and the zone too),
+      favourites, search, verification date with "checked today" and a flag after 90 days
+      (backups v6). Basile writes no guide text itself.
 - [ ] Later: Roads of Avalon (no static source), resources per zone (no reliable source yet).
 
 ## Phase 6 — Polish

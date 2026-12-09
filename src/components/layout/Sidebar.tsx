@@ -2,13 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
-import {
-  adventureNav,
-  characterNav,
-  economyNav,
-  plannedModules,
-  settingsNav,
-} from "@/app/navigation";
+import { adventureNav, characterNav, economyNav, settingsNav } from "@/app/navigation";
 import { cn } from "@/core/utils/cn";
 import { ProfileSwitcher } from "./ProfileSwitcher";
 
@@ -153,19 +147,6 @@ export function Sidebar() {
               to={item.to}
               label={t(item.labelKey)}
               icon={item.icon}
-              floating
-            />
-          ))}
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className="px-2.5 pb-1.5 text-[12px] text-fg-muted">{t("nav.groupPlanned")}</p>
-          {plannedModules.map((m) => (
-            <NavEntry
-              key={m.key}
-              to={`/${m.key}`}
-              label={t(`nav.${m.key}`)}
-              icon={m.icon}
-              trailing={t("nav.planned")}
               floating
             />
           ))}

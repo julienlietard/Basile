@@ -17,8 +17,6 @@ import {
   Users,
 } from "lucide-react";
 
-export type PlannedModuleKey = "activities";
-
 export interface NavItem {
   to: string;
   labelKey:
@@ -36,7 +34,7 @@ export interface NavItem {
     | "nav.sessions"
     | "nav.crafting"
     | "nav.island"
-    | `nav.${PlannedModuleKey}`;
+    | "nav.activities";
   icon: LucideIcon;
 }
 
@@ -44,6 +42,7 @@ export const adventureNav: NavItem[] = [
   { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
   { to: "/goals", labelKey: "nav.goals", icon: Flag },
   { to: "/world", labelKey: "nav.world", icon: MapIcon },
+  { to: "/activities", labelKey: "nav.activities", icon: ScrollText },
   { to: "/profiles", labelKey: "nav.profiles", icon: Users },
 ];
 
@@ -60,10 +59,6 @@ export const characterNav: NavItem[] = [
   { to: "/meta", labelKey: "nav.meta", icon: Trophy },
   { to: "/progression", labelKey: "nav.character", icon: TrendingUp },
   { to: "/sessions", labelKey: "nav.sessions", icon: Timer },
-];
-
-export const plannedModules: { key: PlannedModuleKey; icon: LucideIcon }[] = [
-  { key: "activities", icon: ScrollText },
 ];
 
 export const settingsNav: NavItem = { to: "/settings", labelKey: "nav.settings", icon: Settings };

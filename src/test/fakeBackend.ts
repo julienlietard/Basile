@@ -5,7 +5,9 @@
  */
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type {
+  ActivityGuide,
   AppSettings,
+  GuideInput,
   Build,
   BuildCost,
   BuildInput,
@@ -85,6 +87,7 @@ export interface FakeState {
   /** Guides the next refresh downloads. */
   remoteGuides: MetaGuide[];
   world: WorldView;
+  guides: ActivityGuide[];
   /** What the next import downloads (`null`: the download fails). */
   remoteWorld: Omit<WorldView, "favorites" | "importedAt"> | null;
   /** Routes by "from>to>avoid"; absent: not connected. */
@@ -199,6 +202,7 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
     metaGuides: { guides: [], fetchedAt: null },
     remoteGuides: [],
     world: { zones: [], links: [], favorites: [], importedAt: null },
+    guides: [],
     remoteWorld: null,
     routes: {},
     officialCharacters: {},
@@ -364,6 +368,7 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
             builds: 0,
             progressionTracks: 0,
             islands: 0,
+            guides: 0,
           };
         }
         case "detect_local_characters":
@@ -627,6 +632,42 @@ export function installFakeBackend(initial: Partial<FakeState> = {}): FakeState 
         case "delete_net_worth":
           state.netWorth = state.netWorth.filter((e) => e.id !== args.id);
           return null;
+        case "list_guides":
+          return [...state.guides].sort(
+            (a, b) =>
+              Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt),
+          );
+        case "get_guide":
+          return findGuide(state, args.id);
+        case "create_guide": {
+          const guide = guideFrom(state, args.input as GuideInput, {
+            id: id(),
+            favorite: false,
+            createdAt: NOW,
+          });
+          state.guides.push(guide);
+          return guide;
+        }
+        case "update_guide": {
+          const old = findGuide(state, args.id);
+          const updated = guideFrom(state, args.input as GuideInput, old);
+          state.guides = state.guides.map((g) => (g.id === old.id ? updated : g));
+          return updated;
+        }
+        case "set_guide_favorite": {
+          const g = findGuide(state, args.id);
+          g.favorite = args.favorite as boolean;
+          return { ...g };
+        }
+        case "set_guide_verified": {
+          const g = findGuide(state, args.id);
+          g.verifiedOn = (args.verifiedOn as string | null) ?? null;
+          return { ...g };
+        }
+        case "delete_guide":
+          findGuide(state, args.id);
+          state.guides = state.guides.filter((g) => g.id !== args.id);
+          return null;
         case "list_builds":
           return [...state.builds]
             .map((b) => withItems(state, b))
@@ -773,6 +814,38 @@ let clock = 0;
 function nextTime(): string {
   clock += 1;
   return new Date(Date.parse(NOW) + clock * 1000).toISOString();
+}
+
+function findGuide(state: FakeState, guideId: unknown): ActivityGuide {
+  const g = state.guides.find((x) => x.id === guideId);
+  if (!g) throw { code: "not_found", message: "guide not found" };
+  return g;
+}
+
+/** Same normalisation as the backend: trimmed text, blanks as null, unknown builds dropped. */
+function guideFrom(
+  state: FakeState,
+  input: GuideInput,
+  base: Pick<ActivityGuide, "id" | "favorite" | "createdAt">,
+): ActivityGuide {
+  const text = (v: string | null) => (v && v.trim() ? v.trim() : null);
+  if (!input.title.trim()) throw { code: "validation", message: "title: required" };
+  return {
+    id: base.id,
+    favorite: base.favorite,
+    createdAt: base.createdAt,
+    updatedAt: nextTime(),
+    title: input.title.trim(),
+    activity: input.activity,
+    summary: text(input.summary),
+    body: text(input.body),
+    checklist: input.checklist,
+    tags: input.tags,
+    buildIds: input.buildIds.filter((b) => state.builds.some((x) => x.id === b)),
+    zoneIds: input.zoneIds,
+    source: text(input.source),
+    verifiedOn: input.verifiedOn,
+  };
 }
 
 function findBuild(state: FakeState, buildId: unknown): Build {

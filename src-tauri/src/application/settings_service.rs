@@ -8,7 +8,7 @@ use crate::{
         time::now_utc,
     },
     error::{AppError, AppResult},
-    infrastructure::database::{profile_repo, settings_repo},
+    infrastructure::database::{data_source_repo, profile_repo, settings_repo},
 };
 
 pub(crate) async fn read(conn: &mut SqliteConnection) -> AppResult<AppSettings> {
@@ -47,6 +47,8 @@ pub async fn update(pool: &SqlitePool, patch: SettingsPatch) -> AppResult<AppSet
     }
     if let Some(enabled) = patch.capture_enabled {
         settings_repo::set(&mut tx, keys::CAPTURE_ENABLED, &enabled, &now).await?;
+        // The sources list says whether the game is observed, never "active" while it is off.
+        data_source_repo::set_enabled(&mut tx, "albion_capture", enabled, &now).await?;
     }
     let settings = read(&mut tx).await?;
     tx.commit().await?;
@@ -100,6 +102,26 @@ mod tests {
         .unwrap();
         assert_eq!(s.language, Some(Language::English));
         assert_eq!(s.default_region, Region::Asia);
+    }
+
+    #[tokio::test]
+    async fn the_capture_source_follows_its_option() {
+        let pool = test_support::pool().await;
+        let status = |pool: SqlitePool| async move {
+            sqlx::query_scalar::<_, String>(
+                "SELECT status FROM data_sources WHERE id = 'albion_capture'",
+            )
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+        };
+        assert_eq!(status(pool.clone()).await, "disabled", "off by default, never shown active");
+        let on = SettingsPatch { capture_enabled: Some(true), ..SettingsPatch::default() };
+        update(&pool, on).await.unwrap();
+        assert_eq!(status(pool.clone()).await, "enabled");
+        let off = SettingsPatch { capture_enabled: Some(false), ..SettingsPatch::default() };
+        update(&pool, off).await.unwrap();
+        assert_eq!(status(pool).await, "disabled");
     }
 
     #[tokio::test]

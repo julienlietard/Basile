@@ -74,6 +74,22 @@ pub async fn last_success_at(conn: &mut SqliteConnection, id: &str) -> AppResult
     Ok(value.flatten())
 }
 
+/// Whether a source is in use (e.g. the capture, which follows its option).
+pub async fn set_enabled(
+    conn: &mut SqliteConnection,
+    id: &str,
+    enabled: bool,
+    at: &str,
+) -> AppResult<()> {
+    sqlx::query("UPDATE data_sources SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(if enabled { "enabled" } else { "disabled" })
+        .bind(at)
+        .bind(id)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
 pub async fn record_success(conn: &mut SqliteConnection, id: &str, at: &str) -> AppResult<()> {
     sqlx::query(
         "UPDATE data_sources SET last_success_at = ?, last_error = NULL, updated_at = ? WHERE id = ?",

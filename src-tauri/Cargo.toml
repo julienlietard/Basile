@@ -1,6 +1,6 @@
 [package]
 name = "basile"
-version = "0.2.0-beta.1"
+version = "0.3.0-beta.1"
 description = "Basile — Albion Online Desktop Companion"
 authors = ["Basile contributors"]
 edition = "2024"

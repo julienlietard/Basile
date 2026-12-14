@@ -108,6 +108,11 @@ observation (see `DATA_SOURCES.md`, Compliance).
       (backups v6). Basile writes no guide text itself.
 - [ ] Later: Roads of Avalon (no static source), resources per zone (no reliable source yet).
 
+## Beta 0.3.0-beta.1 (2026-12-14)
+Installer built from everything up to phase 5b; test guide in `docs/BETA.md`. Checked on the
+release build with the development data: upgrade from the previous database (migration 0016),
+guide creation and display, checklist, link from a guide to its zone on the map.
+
 ## Phase 6 — Polish
 UX, performance, backup/restore polish, installer tests on clean machines, user documentation,
 auto-update (later, not blocking).

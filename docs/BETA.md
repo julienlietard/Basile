@@ -1,11 +1,26 @@
-# Basile 0.2.0-beta.1 — guide de test
+# Basile 0.3.0-beta.1 — guide de test
 
-Version de test, pour un autre PC et un autre personnage. Tout ce qui suit a été vérifié sur le
+Version de test, pour un autre PC et un autre personnage. La lecture du jeu a été vérifiée sur le
 PC de développement, y compris le mode **sans Npcap** (celui qu'aura probablement l'autre PC).
+
+## Nouveau dans la 0.3
+
+- **Sessions de jeu** : temps joué, butin et silver ramassés, valeur de l'équipement porté ;
+  banques de guilde ; personnages vus en jeu proposés sur l'accueil.
+- **Builds méta** : les builds PvP qui gagnent le plus en ce moment (killboard officiel) et les
+  guides PvE/PvP du wiki MetaBattle, avec filtres et recherche ; « Créer un build » en un clic.
+- **Artisanat** : simulateur de fabrication et de raffinage (retour, focus, frais, profit).
+- **Île** : îles, parcelles, cultures et journal des récoltes valorisé.
+- **Monde** : carte des zones, fiche de zone, itinéraire le plus sûr, zones favorites.
+- **Activités et guides** : vos propres guides par activité, avec la date de votre dernière
+  vérification en jeu, reliés aux builds et aux zones.
+- **Sauvegarde automatique** chaque jour (14 jours gardés), restaurable depuis Paramètres.
 
 ## 1. Installer
 
-1. Copiez `Basile_0.2.0-beta.1_x64-setup.exe` sur l'autre PC (clé USB, cloud…).
+1. Copiez `Basile_0.3.0-beta.1_x64-setup.exe` sur l'autre PC (clé USB, cloud…).
+   **Si la 0.2 est déjà installée** : exportez d'abord une sauvegarde (Paramètres → Données), puis
+   installez la 0.3 par-dessus. Les données sont gardées et mises à niveau au premier lancement.
 2. Lancez-le. L'installeur n'est pas signé : Windows affiche « Windows a protégé votre
    ordinateur ». Cliquez **Informations complémentaires**, puis **Exécuter quand même**.
 3. L'installation se fait pour votre compte uniquement, sans droits administrateur. Sous
@@ -72,8 +87,40 @@ Cochez au fur et à mesure ; notez l'heure de ce qui ne va pas.
 - [ ] Bulle de l'assistant en bas à droite : clignements, regard, carte « Bientôt », masquer et
       réafficher.
 
+**Sessions** (nouveau)
+- [ ] Jouer une heure : la session apparaît avec sa durée, le butin et le silver ramassés.
+- [ ] Après 30 minutes sans activité, la session suivante est une nouvelle session.
+- [ ] Ouvrir la banque de guilde : elle apparaît avec ses onglets.
+
+**Builds méta** (nouveau)
+- [ ] Builds méta → onglet PvP → « Collecter maintenant » : des combats arrivent (quelques secondes).
+- [ ] Filtrer par taille de groupe (solo), chercher une arme par son nom, ouvrir un build.
+- [ ] Onglet Guides → « Mettre à jour les guides » : une centaine de guides, filtre PvE.
+- [ ] « Créer un build » depuis une statistique ou un guide : l'éditeur est pré-rempli.
+- [ ] « Lire le guide » ouvre la page dans le navigateur.
+
+**Artisanat et île** (nouveau)
+- [ ] Artisanat : choisir un objet, changer la ville et le focus, lire le profit.
+- [ ] Île : créer une île, des parcelles, noter une récolte ; sa valeur s'affiche.
+
+**Monde** (nouveau)
+- [ ] « Télécharger les données du monde » (environ 20 Mo, une fois), puis passer de Continent royal à
+      Outlands.
+- [ ] Rechercher une zone, ouvrir sa fiche, cliquer un voisin.
+- [ ] « Partir d'ici » sur une ville, « Y aller » sur une autre : chemin sans zone rouge.
+- [ ] Mettre une zone en favori avec une note.
+
+**Activités et guides** (nouveau)
+- [ ] « Nouveau guide » : titre, activité, « Insérer un plan type », quelques puces, une liste
+      « Avant de partir », un build et une zone liés. Le guide s'affiche bien mis en forme.
+- [ ] Cocher la liste « Avant de partir », puis « Tout décocher ».
+- [ ] « Vérifié aujourd'hui » : la mention change ; le filtre « À revérifier » l'exclut.
+- [ ] Le guide apparaît sur la page du build et sur la fiche de la zone.
+
 **Sauvegarde**
-- [ ] Paramètres → Données : exporter une sauvegarde, puis la réimporter.
+- [ ] Paramètres → Données : exporter une sauvegarde, puis la réimporter (guides, îles et
+      zones favorites compris).
+- [ ] Paramètres → Données : une sauvegarde automatique du jour est listée.
 
 ## 5. Limites connues
 
@@ -84,6 +131,13 @@ Cochez au fur et à mesure ; notez l'heure de ce qui ne va pas.
   à part et ne comptent pas dans le total.
 - Le **blason de guilde** officiel n'est pas publié par le jeu : l'emblème est dessiné par Basile.
 - La fame officielle est recalculée par l'éditeur toutes les quelques heures.
+- **Builds méta** : le killboard ne garde que les combats récents ; les soigneurs et soutiens
+  meurent peu en groupe, leur taux de victoire est donc flatteur. Les guides MetaBattle sont
+  communautaires et parfois anciens (signalés).
+- **Monde** : pas de routes d'Avalon (elles changent sans cesse) ni de ressources par zone
+  (aucune source fiable).
+- **Artisanat** : les réductions de focus par maîtrise et la qualité obtenue ne sont pas encore
+  calculées.
 
 ## 6. Signaler un problème
 
